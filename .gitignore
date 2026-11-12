@@ -1,0 +1,8 @@
+config.local.php
+vendor/
+node_modules/
+test-results/
+playwright-report/
+.phpunit.cache/
+.DS_Store
+.claude/settings.local.json

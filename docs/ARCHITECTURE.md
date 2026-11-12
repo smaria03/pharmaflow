@@ -1,0 +1,106 @@
+# Architecture
+
+Living description of the system as it is now. Update it when the structure changes.
+
+## Style
+
+Layered monolith, server-rendered PHP pages, one PostgreSQL database (ADR-002).
+In MVC terms (ADR-009):
+
+| MVC role                  | PharmaFlow                                                        |
+|---------------------------|-------------------------------------------------------------------|
+| Controller                | one page file per screen in `public/` (ADR-003: no router, no controller classes) |
+| View                      | `templates/`                                                      |
+| Model: domain types       | `src/Model/`: enums and read-only entities, no database access   |
+| Model: business logic     | `src/Service/`                                                    |
+| Model: data access        | `src/Repository/`                                                 |
+
+```
+Browser ──HTTP──▶ public/*.php (page = controller)
+                    │  Auth guard, CSRF check, read input
+                    ▼
+                 src/Service/*  (rules, validation, transactions)
+                    │
+                    ▼
+                 src/Repository/*  (SQL via PDO prepared statements)
+                    │                 returns src/Model/* objects, never raw arrays
+                    ▼
+                 PostgreSQL (db/schema.sql)
+
+src/Model/* (enums + entities) is used by every layer above the database and depends on nothing.
+
+public/*.php ──render──▶ templates/*.php (HTML, escaped output)
+public/assets/js/poll.js ──every 4 s──▶ same page with ?fragment=1 ──▶ swaps the list HTML
+```
+
+Dependencies only point downwards. A layer never calls the one above it.
+Templates receive Model objects and only read them.
+
+## Folder structure
+
+```
+pharmaflow/
+├── CLAUDE.md                 agent memory (rules, commands)
+├── SPEC.md                   what to build (source of truth)
+├── README.md                 setup, run, test, deploy
+├── config.example.php        copy to config.local.php (git-ignored) and fill in
+├── db/
+│   ├── schema.sql            tables, constraints, view
+│   └── seed.sql              realistic demo data
+├── docs/
+│   ├── ARCHITECTURE.md       this file
+│   ├── DECISIONS.md          architecture decision records
+│   ├── TRACEABILITY.md       requirement → module → test
+│   ├── LESSONS.md            recurring agent mistakes and fixes
+│   └── UX_REVIEW.md          LLM UI review findings + before/after (created later)
+├── public/                   web root: the only folder reachable from the browser
+│   ├── index.php             redirects to the role's home
+│   ├── login.php  logout.php  change-password.php
+│   ├── ward/                 new-order.php, orders.php, order.php
+│   ├── pharmacy/             queue.php, order.php
+│   ├── admin/                medications.php, medication-edit.php, stock.php, users.php, user-edit.php
+│   └── assets/
+│       ├── css/app.css       single stylesheet, CSS custom properties for colours
+│       └── js/poll.js        list auto-refresh; js/order-form.js for the order form
+├── src/
+│   ├── bootstrap.php         config, error handling, session, autoloader, helpers
+│   ├── helpers.php           e(), csrf_field(), csrf_check(), redirect(), flash(), format_time()
+│   ├── Database.php          PDO connection (ERRMODE_EXCEPTION, Europe/Lisbon)
+│   ├── Auth.php              login, logout, current_user(), require_role()
+│   ├── ValidationException.php  carries field => message errors
+│   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType
+│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, Shipment, OrderEvent
+│   ├── Service/              AuthService, OrderService, ShipmentService, StockService,
+│   │                         MedicationService, UserService
+│   └── Repository/           UserRepository, WardRepository, MedicationRepository,
+│                             OrderRepository, ShipmentRepository, StockMovementRepository
+├── templates/
+│   ├── layout.php            top bar, role navigation, flash messages
+│   ├── partials/             status-badge.php, stock-badge.php, field-error.php, ...
+│   └── <area>/<screen>.php   one template per screen
+├── tests/
+│   ├── Unit/                 pure logic, no database
+│   ├── Integration/          services against the pharmaflow_test database
+│   └── e2e/                  Playwright: critical user flows, mobile viewport
+└── .claude/                  agents/, commands/, hooks/, settings.json
+```
+
+## Request lifecycle (example: confirm shipment, M3/M4)
+
+1. `POST /pharmacy/order.php?id=1042` → `bootstrap.php` starts session, loads config.
+2. Page calls `Auth::requireRole('pharmacist')`, `csrf_check()`, reads `to_send[order_item_id]`.
+3. Page calls `ShipmentService::confirm($orderId, $toSend, $userId)`.
+4. Service opens a transaction, `SELECT … FOR UPDATE` the medications, re-validates quantities,
+   inserts shipment, shipment_items, stock_movements, updates current_stock, status and order_events, commits.
+5. On `ValidationException` the page re-renders the form with errors; on success it redirects
+   (POST → redirect → GET) with a flash message.
+
+## Cross-cutting
+
+- **Errors:** `bootstrap.php` sets an exception handler: log the error, show `templates/error.php`, HTTP 500.
+- **Sessions:** `session_regenerate_id(true)` on login; 30-minute idle timeout; cookie `HttpOnly`, `SameSite=Lax`.
+- **Auto-refresh:** an element with `data-poll` is re-fetched every 4 s with `?fragment=1`; the page
+  returns only that partial template. Polling stops while the tab is hidden.
+- **Deployment (FEUP):** the project folder is uploaded to `~/public_html/pharmaflow/`. `src/`, `templates/`,
+  `db/`, `tests/`, `docs/` and `config.local.php` are protected with `.htaccess` (`Require all denied`).
+  The app URL is `https://<feup-host>/~<user>/pharmaflow/public/`. Links are built with `url()` from `base_url` in config.
