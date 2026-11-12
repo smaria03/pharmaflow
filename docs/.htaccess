@@ -1,0 +1,2 @@
+# Not web-accessible: only public/ is served to browsers.
+Require all denied

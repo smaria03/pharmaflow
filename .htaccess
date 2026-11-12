@@ -1,0 +1,19 @@
+# Project root on the FEUP server (~/public_html/pharmaflow/). Only public/ is meant to be served.
+# src/, templates/, db/, tests/ and docs/ each have their own "Require all denied".
+
+# No directory listings. If Apache answers 500 for every page, the server does not allow
+# "Options" in .htaccess (AllowOverride): delete this line.
+Options -Indexes
+
+# Secrets and tooling files in the project root.
+<FilesMatch "^(config\.local\.php|config\.example\.php|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|playwright\.config\.js|CLAUDE\.md)$">
+    Require all denied
+</FilesMatch>
+
+# Dot-files (.gitignore, .htaccess, ...) and dot-folders (.git/, .claude/).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<IfModule mod_alias.c>
+    RedirectMatch 403 "/\.(git|claude)(/|$)"
+</IfModule>

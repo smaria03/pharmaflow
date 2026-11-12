@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Global helper functions, loaded by src/bootstrap.php (and by Composer's autoloader in tests).
+ * Kept free of business rules: escaping, links, CSRF, flash messages, time formatting, rendering.
+ */
+
+const APP_TIMEZONE = 'Europe/Lisbon';
+const CSRF_FIELD = 'csrf_token';
+const FLASH_TYPES = ['success', 'error', 'info'];
+
+/** Stores the configuration array (called once by bootstrap.php). */
+function config_set(array $config): void
+{
+    $GLOBALS['__pharmaflow_config'] = $config;
+}
+
+/** Reads a config value by dot path, e.g. config('db.dsn'). */
+function config(string $key, mixed $default = null): mixed
+{
+    $value = $GLOBALS['__pharmaflow_config'] ?? [];
+    foreach (explode('.', $key) as $part) {
+        if (!is_array($value) || !array_key_exists($part, $value)) {
+            return $default;
+        }
+        $value = $value[$part];
+    }
+    return $value;
+}
+
+/** Escapes a value for HTML output (text and attribute context). */
+function e(string|int|float|null $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+}
+
+/** Builds an app URL from base_url, e.g. url('/ward/orders.php'). */
+function url(string $path = ''): string
+{
+    $base = rtrim((string) config('base_url', ''), '/');
+    return $base . '/' . ltrim($path, '/');
+}
+
+/** Redirects to an app path (always inside the app, never to an external URL) and stops. */
+function redirect(string $path): never
+{
+    header('Location: ' . url($path), true, 303);
+    exit;
+}
+
+/** Returns the session's CSRF token, creating it on first use. */
+function csrf_token(): string
+{
+    if (empty($_SESSION[CSRF_FIELD]) || !is_string($_SESSION[CSRF_FIELD])) {
+        $_SESSION[CSRF_FIELD] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION[CSRF_FIELD];
+}
+
+/** Hidden input carrying the CSRF token; put it in every POST form. */
+function csrf_field(): string
+{
+    return '<input type="hidden" name="' . CSRF_FIELD . '" value="' . e(csrf_token()) . '">';
+}
+
+/** Whether the submitted token matches the session token. */
+function csrf_valid(mixed $submitted): bool
+{
+    $expected = $_SESSION[CSRF_FIELD] ?? null;
+    return is_string($expected) && $expected !== ''
+        && is_string($submitted) && hash_equals($expected, $submitted);
+}
+
+/** Call at the start of every POST handler. On a bad token: HTTP 400 and a friendly page, then stop. */
+function csrf_check(): void
+{
+    if (csrf_valid($_POST[CSRF_FIELD] ?? null)) {
+        return;
+    }
+    http_response_code(400);
+    render('error', [
+        'title'   => 'Form expired',
+        'heading' => 'This form has expired',
+        'message' => 'Go back, reload the page and try again.',
+    ]);
+    exit;
+}
+
+/** Queues a message shown once on the next rendered page. Type: success, error or info. */
+function flash(string $type, string $message): void
+{
+    if (!in_array($type, FLASH_TYPES, true)) {
+        throw new InvalidArgumentException("Unknown flash type: $type");
+    }
+    $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
+}
+
+/** Returns and clears the queued flash messages. */
+function take_flashes(): array
+{
+    $messages = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return is_array($messages) ? $messages : [];
+}
+
+/**
+ * Formats a time for display in Europe/Lisbon (SPEC NF8):
+ * "HH:MM" when it is today, otherwise "DD/MM HH:MM".
+ */
+function format_time(DateTimeInterface|string $time, ?DateTimeInterface $now = null): string
+{
+    $zone = new DateTimeZone(APP_TIMEZONE);
+    $moment = is_string($time) ? new DateTimeImmutable($time) : DateTimeImmutable::createFromInterface($time);
+    $moment = $moment->setTimezone($zone);
+    $today = DateTimeImmutable::createFromInterface($now ?? new DateTimeImmutable())->setTimezone($zone);
+
+    return $moment->format('Y-m-d') === $today->format('Y-m-d')
+        ? $moment->format('H:i')
+        : $moment->format('d/m H:i');
+}
+
+/**
+ * Renders templates/<template>.php inside templates/layout.php.
+ * $data keys become variables in the template. The layout receives $title, $content and, once
+ * sign-in exists (M9), $username, $area and $nav (list of ['label' => ..., 'path' => ...]).
+ */
+function render(string $template, array $data = []): void
+{
+    if (!preg_match('#^[a-z0-9_-]+(/[a-z0-9_-]+)*$#', $template)) {
+        throw new InvalidArgumentException("Invalid template name: $template");
+    }
+    $dir = dirname(__DIR__) . '/templates';
+    $content = render_to_string("$dir/$template.php", $data);
+    echo render_to_string("$dir/layout.php", [
+        'title'    => $data['title'] ?? 'PharmaFlow',
+        'username' => $data['username'] ?? null,
+        'area'     => $data['area'] ?? null,
+        'nav'      => $data['nav'] ?? [],
+        'content'  => $content,
+    ]);
+}
+
+/** Includes a PHP template file with $data as local variables and returns its output. */
+function render_to_string(string $__file, array $__data): string
+{
+    extract($__data, EXTR_SKIP);
+    ob_start();
+    try {
+        require $__file;
+        return (string) ob_get_contents();
+    } finally {
+        ob_end_clean();
+    }
+}

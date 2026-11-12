@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Included at the top of every page in public/. Works without vendor/ (the FEUP server has no Composer):
+ * loads config, sets error handling and timezone, registers the autoloader, starts the session.
+ */
+
+define('APP_ROOT', dirname(__DIR__));
+
+// Autoloader: PharmaFlow\Model\OrderStatus -> src/Model/OrderStatus.php
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'PharmaFlow\\';
+    if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
+        return;
+    }
+    $file = __DIR__ . '/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($file)) {
+        require $file;
+    }
+});
+
+require_once __DIR__ . '/helpers.php';
+
+$configFile = APP_ROOT . '/config.local.php';
+if (!is_file($configFile)) {
+    http_response_code(500);
+    exit('PharmaFlow is not configured: copy config.example.php to config.local.php and fill it in.');
+}
+config_set(require $configFile);
+
+date_default_timezone_set(APP_TIMEZONE);
+
+// Errors: shown only in dev, always logged. Warnings and notices become exceptions.
+$isDev = config('env') === 'dev';
+error_reporting(E_ALL);
+ini_set('display_errors', $isDev ? '1' : '0');
+ini_set('log_errors', '1');
+
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    if (!(error_reporting() & $severity)) {
+        return false;
+    }
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
+
+set_exception_handler(static function (Throwable $e) use ($isDev): void {
+    error_log((string) $e);
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    if ($isDev) {
+        echo '<pre>' . e((string) $e) . '</pre>';
+        return;
+    }
+    try {
+        render('error', ['title' => 'Something went wrong']);
+    } catch (Throwable) {
+        echo 'Something went wrong. Please try again later.';
+    }
+});
+
+// Session: cookie not readable by JS, not sent cross-site, Secure on HTTPS.
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+    $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
+    session_name('PHARMAFLOW');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'secure'   => $https,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_start();
+}
