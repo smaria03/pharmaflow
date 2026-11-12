@@ -21,6 +21,9 @@ CREATE TABLE users (
     ward_id              INTEGER REFERENCES wards(id) ON DELETE RESTRICT,
     is_active            BOOLEAN NOT NULL DEFAULT TRUE,
     must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+    -- incremented on deactivate, password reset/change and ward change; a session whose stored
+    -- value differs is ended on its next request (SPEC section 4)
+    session_version      INTEGER NOT NULL DEFAULT 1 CHECK (session_version > 0),
     created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- nurses must have a ward; pharmacists and admins must not
     CONSTRAINT users_nurse_has_ward CHECK ((role = 'nurse') = (ward_id IS NOT NULL))
@@ -48,14 +51,17 @@ CREATE TABLE orders (
     ward_id       INTEGER NOT NULL REFERENCES wards(id) ON DELETE RESTRICT,
     created_by    INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     status        TEXT NOT NULL DEFAULT 'submitted'
-                  CHECK (status IN ('submitted', 'in_preparation', 'partially_sent', 'sent', 'cancelled')),
+                  CHECK (status IN ('submitted', 'in_preparation', 'partially_sent', 'sent', 'closed', 'cancelled')),
     is_urgent     BOOLEAN NOT NULL DEFAULT FALSE,
     urgent_reason TEXT,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- set on every status change or shipment; doubles as the version for stale-form checks
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT orders_urgent_needs_reason
         CHECK (NOT is_urgent OR (urgent_reason IS NOT NULL AND length(trim(urgent_reason)) > 0))
 );
+-- order numbers shown to users (#1001, #1002, ...)
+ALTER SEQUENCE orders_id_seq RESTART WITH 1001;
 CREATE INDEX orders_queue_idx ON orders (status, is_urgent DESC, created_at);
 CREATE INDEX orders_ward_idx  ON orders (ward_id, created_at DESC);
 
@@ -111,9 +117,12 @@ CREATE TABLE order_events (
     order_id   INTEGER NOT NULL REFERENCES orders(id) ON DELETE RESTRICT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     status     TEXT NOT NULL
-               CHECK (status IN ('submitted', 'in_preparation', 'partially_sent', 'sent', 'cancelled')),
+               CHECK (status IN ('submitted', 'in_preparation', 'partially_sent', 'sent', 'closed', 'cancelled')),
     note       TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- closing an order requires the pharmacist's reason
+    CONSTRAINT order_events_closed_reason
+        CHECK (status <> 'closed' OR (note IS NOT NULL AND length(trim(note)) > 0))
 );
 CREATE INDEX order_events_order_idx ON order_events (order_id, created_at);
 CREATE INDEX order_events_time_idx  ON order_events (created_at DESC);
