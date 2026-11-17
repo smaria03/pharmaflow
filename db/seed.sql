@@ -9,15 +9,15 @@ INSERT INTO wards (id, name) VALUES
   (5, 'Pediatrics'), (6, 'Cardiology'), (7, 'Orthopedics'), (8, 'Neurology');
 
 INSERT INTO users (id, username, password_hash, role, ward_id, is_active, must_change_password) VALUES
-  (1, 'admin.01',    '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'admin',      NULL, TRUE,  FALSE),
-  (2, 'pharm.01',    '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'pharmacist', NULL, TRUE,  FALSE),
-  (3, 'pharm.04',    '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'pharmacist', NULL, TRUE,  FALSE),
-  (4, 'nurse.im01',  '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      1,    TRUE,  FALSE),
-  (5, 'nurse.sur02', '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      2,    TRUE,  FALSE),
-  (6, 'nurse.icu03', '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      3,    TRUE,  FALSE),
-  (7, 'nurse.onc01', '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      4,    TRUE,  FALSE),
-  (8, 'nurse.ped01', '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      5,    TRUE,  FALSE),
-  (9, 'nurse.ort05', '$2y$10$qc.SCHRw86Py.GJQVC0RguCzVDb.hadsEy9fyBPg0MEAQe08RqvQq', 'nurse',      7,    FALSE, FALSE);
+  (1, 'admin.01',    '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'admin',      NULL, TRUE,  FALSE),
+  (2, 'pharm.01',    '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'pharmacist', NULL, TRUE,  FALSE),
+  (3, 'pharm.04',    '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'pharmacist', NULL, TRUE,  FALSE),
+  (4, 'nurse.im01',  '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      1,    TRUE,  FALSE),
+  (5, 'nurse.sur02', '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      2,    TRUE,  FALSE),
+  (6, 'nurse.icu03', '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      3,    TRUE,  FALSE),
+  (7, 'nurse.onc01', '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      4,    TRUE,  FALSE),
+  (8, 'nurse.ped01', '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      5,    TRUE,  FALSE),
+  (9, 'nurse.ort05', '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'nurse',      7,    FALSE, FALSE);
 
 -- current_stock is the balance AFTER the seeded movements below
 INSERT INTO medications (id, name, strength, form, min_stock, current_stock, is_active) VALUES

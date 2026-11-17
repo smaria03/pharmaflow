@@ -72,6 +72,9 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
+    // Keep session files at least as long as the longest idle timeout (30 min, SPEC section 4);
+    // the PHP default of 24 min would end pharmacist/admin sessions early.
+    ini_set('session.gc_maxlifetime', '1800');
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_start();

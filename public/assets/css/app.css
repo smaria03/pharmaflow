@@ -150,6 +150,8 @@ a:hover { color: var(--color-primary-strong-hover); }
 .topbar__area { color: var(--color-text-on-dark-muted); }
 .topbar__username { font-weight: 600; }
 .topbar__signout { margin: 0; }
+.topbar__link { color: var(--color-text-on-dark); display: inline-flex; align-items: center; min-height: var(--touch-target); }
+.topbar__link:hover { color: var(--color-text-on-dark-muted); }
 
 /* Role navigation */
 .nav { background: var(--color-primary-dark); }
@@ -257,3 +259,6 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
     .container { padding: var(--space-4) var(--space-3); }
     .card { padding: var(--space-4); }
 }
+
+/* Sign-in and change-password forms */
+.card--narrow { max-width: 28rem; margin: 0 auto; }

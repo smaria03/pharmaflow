@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-// Placeholder start page. In M9 this redirects to the signed-in user's home (Role::homePath()).
+// Start page: sends the signed-in user to their role's home (SPEC section 7), others to sign in.
 
 require __DIR__ . '/../src/bootstrap.php';
 
-render('home', ['title' => 'Welcome']);
+use PharmaFlow\Auth;
+
+$user = Auth::requireLogin();
+redirect($user->mustChangePassword ? '/change-password.php' : $user->role->homePath());

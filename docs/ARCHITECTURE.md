@@ -66,9 +66,9 @@ pharmaflow/
 │   ├── bootstrap.php         config, error handling, session, autoloader, helpers
 │   ├── helpers.php           e(), csrf_field(), csrf_check(), redirect(), flash(), format_time()
 │   ├── Database.php          PDO connection (ERRMODE_EXCEPTION, Europe/Lisbon)
-│   ├── Auth.php              login, logout, current_user(), require_role()
+│   ├── Auth.php              session side of sign-in: login, logout, currentUser(), requireRole(), requireLogin()
 │   ├── ValidationException.php  carries field => message errors
-│   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType
+│   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, Shipment, OrderEvent
 │   ├── Service/              AuthService, OrderService, ShipmentService, StockService,
 │   │                         MedicationService, UserService
@@ -98,7 +98,10 @@ pharmaflow/
 ## Cross-cutting
 
 - **Errors:** `bootstrap.php` sets an exception handler: log the error, show `templates/error.php`, HTTP 500.
-- **Sessions:** `session_regenerate_id(true)` on login; 30-minute idle timeout; cookie `HttpOnly`, `SameSite=Lax`.
+- **Sessions:** `session_regenerate_id(true)` on login; idle timeout per role (`Role::idleTimeoutSeconds()`:
+  nurse 10 min, others 30 min); polls (`?fragment=1`) don't count as activity and get HTTP 401 when signed out;
+  the user row is re-read on every request and the session ends when inactive or `session_version` changed.
+  Cookie `HttpOnly`, `SameSite=Lax`. Every page starts with `Auth::requireRole(...)` (or `requireLogin()`).
 - **Auto-refresh:** an element with `data-poll` is re-fetched every 4 s with `?fragment=1`; the page
   returns only that partial template. Polling stops while the tab is hidden.
 - **Deployment (FEUP):** the project folder is uploaded to `~/public_html/pharmaflow/`. `src/`, `templates/`,

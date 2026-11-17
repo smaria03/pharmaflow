@@ -3,10 +3,11 @@
  * Page shell: top bar, role navigation, flash messages, main content.
  * @var string      $title
  * @var string      $content  already-escaped HTML from the screen template
- * @var string|null $username signed-in user (null on public pages)
- * @var string|null $area     user's ward, or "Pharmacy" / "Administration"
- * @var array<int, array{label: string, path: string}> $nav
+ * @var \PharmaFlow\Model\User|null $user signed-in user (null on public pages)
  */
+$username = $user?->username;
+$area = $user?->area();
+$nav = $user?->role->navigation() ?? [];
 $flashes = session_status() === PHP_SESSION_ACTIVE ? take_flashes() : [];
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 ?>
@@ -30,6 +31,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
                     <span class="topbar__area"><?= e($area) ?></span>
                 <?php endif; ?>
                 <span class="topbar__username"><?= e($username) ?></span>
+                <a class="topbar__link" href="<?= e(url('/change-password.php')) ?>">Change password</a>
                 <form method="post" action="<?= e(url('/logout.php')) ?>" class="topbar__signout">
                     <?= csrf_field() ?>
                     <button type="submit" class="button button--on-dark">Sign out</button>

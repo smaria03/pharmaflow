@@ -123,8 +123,8 @@ function format_time(DateTimeInterface|string $time, ?DateTimeInterface $now = n
 
 /**
  * Renders templates/<template>.php inside templates/layout.php.
- * $data keys become variables in the template. The layout receives $title, $content and, once
- * sign-in exists (M9), $username, $area and $nav (list of ['label' => ..., 'path' => ...]).
+ * $data keys become variables in the template. Pass 'user' (a PharmaFlow\Model\User) on signed-in
+ * pages: the layout builds the top bar (area, username) and the role's navigation from it.
  */
 function render(string $template, array $data = []): void
 {
@@ -134,11 +134,9 @@ function render(string $template, array $data = []): void
     $dir = dirname(__DIR__) . '/templates';
     $content = render_to_string("$dir/$template.php", $data);
     echo render_to_string("$dir/layout.php", [
-        'title'    => $data['title'] ?? 'PharmaFlow',
-        'username' => $data['username'] ?? null,
-        'area'     => $data['area'] ?? null,
-        'nav'      => $data['nav'] ?? [],
-        'content'  => $content,
+        'title'   => $data['title'] ?? 'PharmaFlow',
+        'user'    => $data['user'] ?? null,
+        'content' => $content,
     ]);
 }
 
