@@ -9,6 +9,7 @@ use PDO;
 use PharmaFlow\Model\Order;
 use PharmaFlow\Model\OrderItem;
 use PharmaFlow\Model\OrderStatus;
+use PharmaFlow\Model\QueueEntry;
 
 /** SQL for orders, order_items and order_events. */
 final class OrderRepository
@@ -75,6 +76,50 @@ final class OrderRepository
             updatedAt: new DateTimeImmutable((string) $row['updated_at']),
             items: $this->items($id),
         );
+    }
+
+    /**
+     * Open orders in fair order (SPEC section 6): urgent first, then oldest first.
+     * In preparation: who started it and when, from the latest in_preparation event.
+     * @return list<QueueEntry>
+     */
+    public function queue(): array
+    {
+        $open = OrderStatus::open();
+        $placeholders = implode(', ', array_map(static fn (int $i): string => ":open$i", array_keys($open)));
+        $stmt = $this->pdo->prepare(
+            "SELECT o.id, w.name AS ward_name, o.created_at, o.is_urgent, o.urgent_reason, o.status,
+                    (SELECT count(*) FROM order_items oi WHERE oi.order_id = o.id) AS item_count,
+                    prep.username AS prepared_by, prep.created_at AS preparing_since
+               FROM orders o
+               JOIN wards w ON w.id = o.ward_id
+               LEFT JOIN LATERAL (
+                    SELECT u.username, e.created_at
+                      FROM order_events e JOIN users u ON u.id = e.user_id
+                     WHERE e.order_id = o.id AND e.status = :event_preparing AND o.status = :order_preparing
+                     ORDER BY e.created_at DESC, e.id DESC
+                     LIMIT 1
+               ) prep ON TRUE
+              WHERE o.status IN ($placeholders)
+              ORDER BY o.is_urgent DESC, o.created_at ASC, o.id ASC"
+        );
+        $stmt->bindValue('event_preparing', OrderStatus::InPreparation->value);
+        $stmt->bindValue('order_preparing', OrderStatus::InPreparation->value);
+        foreach ($open as $i => $status) {
+            $stmt->bindValue("open$i", $status->value);
+        }
+        $stmt->execute();
+        return array_map(static fn (array $row): QueueEntry => new QueueEntry(
+            id: (int) $row['id'],
+            wardName: (string) $row['ward_name'],
+            createdAt: new DateTimeImmutable((string) $row['created_at']),
+            itemCount: (int) $row['item_count'],
+            isUrgent: (bool) $row['is_urgent'],
+            urgentReason: $row['urgent_reason'] === null ? null : (string) $row['urgent_reason'],
+            status: OrderStatus::from((string) $row['status']),
+            preparedBy: $row['prepared_by'] === null ? null : (string) $row['prepared_by'],
+            preparingSince: $row['preparing_since'] === null ? null : new DateTimeImmutable((string) $row['preparing_since']),
+        ), $stmt->fetchAll());
     }
 
     /** @return list<OrderItem> in the order they were added */

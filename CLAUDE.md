@@ -22,7 +22,9 @@ Read before any change: `SPEC.md` (what to build), `docs/ARCHITECTURE.md` (where
   No database, no I/O. Small rules on the type itself are fine (`OrderStatus::canShip()`, `StockStatus::for($stock, $min)`).
   Repositories return Model objects, not arrays. Never write status or role strings outside their enum.
 - `templates/`: HTML only. Print every dynamic value with `e()`. No queries.
-- Keep files under 250 lines. New table or column → update `db/schema.sql`, `db/seed.sql` and SPEC section 5 together.
+- Keep PHP and JS files under 250 lines. `app.css` may be longer, but must stay organised in commented
+  sections (`/* Base */`, `/* Layout */`, `/* Forms */`, `/* Badges */`, `/* Pharmacy queue (M2) */`, …);
+  add new rules to the matching section or a new one. New table or column → update `db/schema.sql`, `db/seed.sql` and SPEC section 5 together.
 - No new dependencies, frameworks or build tools without asking. Vanilla JS and one CSS file.
 
 ## Security checklist (every feature)

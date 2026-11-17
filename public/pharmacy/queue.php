@@ -2,12 +2,25 @@
 
 declare(strict_types=1);
 
-// Placeholder until M2 is implemented. Guarded so M9's role checks can be tested.
+// Screen 6: Pharmacy queue (M2). With ?fragment=1 (poll.js) only the list is returned,
+// with its version in the X-Fragment-Version header.
 
 require __DIR__ . '/../../src/bootstrap.php';
 
 use PharmaFlow\Auth;
 use PharmaFlow\Model\Role;
+use PharmaFlow\Service\QueueService;
 
 $user = Auth::requireRole(Role::Pharmacist);
-render('placeholder', ['title' => "Queue", 'user' => $user]);
+$entries = (new QueueService())->queue($user);
+$listHtml = partial('queue-list', ['entries' => $entries]);
+$version = fragment_version($listHtml);
+
+if (Auth::isPoll()) {
+    header('Content-Type: text/html; charset=utf-8');   // Cache-Control: set by Auth::requireRole
+    header('X-Fragment-Version: ' . $version);
+    echo $listHtml;
+    exit;
+}
+
+render('pharmacy/queue', ['title' => 'Queue', 'user' => $user, 'listHtml' => $listHtml, 'version' => $version]);

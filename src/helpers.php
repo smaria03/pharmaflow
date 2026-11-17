@@ -60,6 +60,12 @@ function parse_id(mixed $value): ?int
     return $id <= 2147483647 ? $id : null;
 }
 
+/** Version of a polled fragment (NF1): poll.js swaps the HTML only when this changes. */
+function fragment_version(string $html): string
+{
+    return sha1($html);
+}
+
 /** Redirects to an app path (always inside the app, never to an external URL) and stops. */
 function redirect(string $path): never
 {

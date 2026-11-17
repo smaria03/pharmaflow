@@ -108,6 +108,12 @@ final class Auth
 
         switch (AccessDecision::for($user, $roles, $isChangePasswordPage)) {
             case AccessDecision::Allow:
+                // Signed-in pages hold patient-care data: never cached, so Back after sign-out
+                // shows nothing. Set here, not left to php.ini's session.cache_limiter.
+                if (!headers_sent()) {
+                    header('Cache-Control: no-store, no-cache, must-revalidate');
+                    header('Pragma: no-cache');
+                }
                 /** @var User $user */
                 return $user;
             case AccessDecision::Login:

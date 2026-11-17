@@ -77,4 +77,10 @@ final class HelpersTest extends TestCase
             $this->assertNull(parse_id($bad), var_export($bad, true));
         }
     }
+
+    public function testFragmentVersionChangesOnlyWhenTheHtmlChanges(): void
+    {
+        $this->assertSame(fragment_version('<li>#1004</li>'), fragment_version('<li>#1004</li>'));
+        $this->assertNotSame(fragment_version('<li>#1004</li>'), fragment_version('<li>#1005</li>'));
+    }
 }

@@ -69,8 +69,8 @@ pharmaflow/
 │   ├── Auth.php              session side of sign-in: login, logout, currentUser(), requireRole(), requireLogin()
 │   ├── ValidationException.php  carries field => message errors
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, AccessDecision
-│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, Shipment, OrderEvent
-│   ├── Service/              AuthService, OrderService, ShipmentService, StockService,
+│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, Shipment, OrderEvent
+│   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
 │   │                         MedicationService, UserService
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
 │                             OrderRepository, ShipmentRepository, StockMovementRepository
@@ -103,7 +103,8 @@ pharmaflow/
   the user row is re-read on every request and the session ends when inactive or `session_version` changed.
   Cookie `HttpOnly`, `SameSite=Lax`. Every page starts with `Auth::requireRole(...)` (or `requireLogin()`).
 - **Auto-refresh:** an element with `data-poll` is re-fetched every 4 s with `?fragment=1`; the page
-  returns only that partial template. Polling stops while the tab is hidden.
+  returns only that partial template, with `fragment_version()` (sha1 of the HTML) in `X-Fragment-Version`.
+  `poll.js` swaps the HTML only when the version changed and restores focus by element id. Polling stops while the tab is hidden.
 - **Deployment (FEUP):** the project folder is uploaded to `~/public_html/pharmaflow/`. `src/`, `templates/`,
   `db/`, `tests/`, `docs/` and `config.local.php` are protected with `.htaccess` (`Require all denied`).
   The app URL is `https://<feup-host>/~<user>/pharmaflow/public/`. Links are built with `url()` from `base_url` in config.

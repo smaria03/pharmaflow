@@ -109,9 +109,11 @@ test('not signed in: pages redirect to login, fragments return 401', async ({ pa
   await page.goto('/');
   await expect(page).toHaveURL(/\/login\.php$/);
 
-  const fragment = await request.get('/ward/orders.php?fragment=1', { maxRedirects: 0 });
-  expect(fragment.status()).toBe(401);
-  expect(await fragment.text()).toBe('');
+  for (const path of ['/ward/orders.php?fragment=1', '/pharmacy/queue.php?fragment=1']) {
+    const fragment = await request.get(path, { maxRedirects: 0 });
+    expect(fragment.status(), path).toBe(401);
+    expect(await fragment.text(), path).toBe('');
+  }
 });
 
 test('sign out ends the session', async ({ page }) => {
@@ -128,4 +130,23 @@ test('signed-in user visiting login goes to their home', async ({ page }) => {
   await signIn(page, 'pharm.01');
   await page.goto('/login.php');
   await expect(page).toHaveURL(/\/pharmacy\/queue\.php$/);
+});
+
+test('signed-in pages are never cached, so Back after sign-out shows no data', async ({ browser }) => {
+  const pages = {
+    'nurse.im01': ['/ward/orders.php', '/ward/new-order.php', '/ward/order.php?id=1001', '/change-password.php'],
+    'pharm.01': ['/pharmacy/queue.php', '/pharmacy/order.php?id=1001', '/pharmacy/queue.php?fragment=1'],
+    'admin.01': ['/admin/medications.php', '/admin/users.php'],
+  };
+  for (const [username, paths] of Object.entries(pages)) {
+    const context = await browser.newContext();   // one fresh session per role
+    const page = await context.newPage();
+    await signIn(page, username);
+    for (const path of paths) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      expect(response?.headers()['cache-control'], path).toContain('no-store');
+    }
+    await context.close();
+  }
 });
