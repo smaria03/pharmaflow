@@ -2,12 +2,50 @@
 
 declare(strict_types=1);
 
-// Placeholder until M1 is implemented. Guarded so M9's role checks can be tested.
+// Screen 3: New order (M1, S1).
 
 require __DIR__ . '/../../src/bootstrap.php';
 
 use PharmaFlow\Auth;
 use PharmaFlow\Model\Role;
+use PharmaFlow\Service\OrderService;
+use PharmaFlow\ValidationException;
 
 $user = Auth::requireRole(Role::Nurse);
-render('placeholder', ['title' => "New order", 'user' => $user]);
+$orders = new OrderService();
+
+$quantities = [];   // medication id => quantity as typed
+$isUrgent = false;
+$urgentReason = '';
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    // Same id check as OrderService::submit, so a tampered key is never redrawn as a real line.
+    $items = $_POST['items'] ?? [];
+    foreach (is_array($items) ? $items : [] as $key => $quantity) {
+        $id = parse_id($key);
+        if ($id !== null && is_string($quantity)) {
+            $quantities[$id] = $quantity;
+        }
+    }
+    $isUrgent = ($_POST['is_urgent'] ?? '') === '1';
+    $urgentReason = is_string($_POST['urgent_reason'] ?? null) ? $_POST['urgent_reason'] : '';
+    try {
+        $orderId = $orders->submit($user, $quantities, $isUrgent, $urgentReason);
+        flash('success', "Order #$orderId submitted.");
+        redirect("/ward/order.php?id=$orderId");
+    } catch (ValidationException $e) {
+        $errors = $e->errors();
+    }
+}
+
+render('ward/new-order', [
+    'title'        => 'New order',
+    'user'         => $user,
+    'catalog'      => $orders->catalog(array_keys($quantities)),
+    'quantities'   => $quantities,
+    'isUrgent'     => $isUrgent,
+    'urgentReason' => $urgentReason,
+    'errors'       => $errors,
+]);

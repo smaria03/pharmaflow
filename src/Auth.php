@@ -123,10 +123,17 @@ final class Auth
                 }
                 redirect('/change-password.php');
             case AccessDecision::Forbidden:
-                http_response_code(403);
-                render('forbidden', ['title' => 'No access', 'user' => $user]);
-                exit;
+                /** @var User $user */
+                self::forbidden($user);
         }
+    }
+
+    /** HTTP 403 with the friendly "You don't have access to this page" screen, then stop. */
+    public static function forbidden(User $user): never
+    {
+        http_response_code(403);
+        render('forbidden', ['title' => 'No access', 'user' => $user]);
+        exit;
     }
 
     private static function endSession(string $message): void

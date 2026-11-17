@@ -66,4 +66,15 @@ final class HelpersTest extends TestCase
         $this->assertSame('https://example.org/~u/pharmaflow/public/ward/orders.php', url('/ward/orders.php'));
         config_set($saved);
     }
+
+    /** Ids from the request: positive and within PostgreSQL's INTEGER range, else null (no HTTP 500). */
+    public function testParseIdAcceptsOnlyDatabaseIds(): void
+    {
+        $this->assertSame(1, parse_id('1'));
+        $this->assertSame(7, parse_id(7));
+        $this->assertSame(2147483647, parse_id('2147483647'));
+        foreach (['2147483648', '99999999999', '0', '-1', 'abc', '1abc', ' 1', '1.0', '', null, ['1']] as $bad) {
+            $this->assertNull(parse_id($bad), var_export($bad, true));
+        }
+    }
 }

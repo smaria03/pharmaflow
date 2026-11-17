@@ -262,3 +262,37 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 
 /* Sign-in and change-password forms */
 .card--narrow { max-width: 28rem; margin: 0 auto; }
+
+/* New order form (M1) */
+.order-form { display: grid; gap: var(--space-4); }
+@media (min-width: 900px) { .order-form { grid-template-columns: 1fr 1fr; align-items: start; } }
+.catalog, .order-lines { list-style: none; margin: 0; padding: 0; }
+.catalog { max-height: 28rem; overflow-y: auto; }
+.catalog__item, .order-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.catalog__item[hidden] { display: none; }
+.catalog__info, .order-line__info { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.catalog__name, .order-line__name { font-weight: 600; overflow-wrap: anywhere; }
+.catalog__stock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.catalog__add, .order-line__qty { display: flex; align-items: center; gap: var(--space-2); }
+.catalog__add input, .order-line__qty input { width: 6rem; }
+.order-line__qty label { font-weight: 600; }
+.order-line .field__error, .order-line__warning { flex-basis: 100%; margin: 0; }
+.order-line__warning { font-size: var(--font-size-small); color: var(--badge-warning-fg); }
+.order-line__warning::before { content: "⚠ "; }
+.field--checkbox { display: flex; align-items: center; gap: var(--space-2); }
+.field--checkbox input { width: 1.25rem; height: 1.25rem; margin: 0; }
+.field--checkbox label { margin: 0; min-height: var(--touch-target); display: inline-flex; align-items: center; }
+
+/* Order detail */
+.details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); }
+.details dt { font-weight: 600; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.urgent-reason { display: block; margin-top: var(--space-1); }

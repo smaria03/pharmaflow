@@ -43,6 +43,23 @@ function url(string $path = ''): string
     return $base . '/' . ltrim($path, '/');
 }
 
+/**
+ * A database id from request input: a positive whole number within PostgreSQL's INTEGER range
+ * (1..2147483647), written as plain digits. Anything else gives null, so a huge or malformed id
+ * is treated as "not found" instead of reaching the database and failing with HTTP 500.
+ */
+function parse_id(mixed $value): ?int
+{
+    if (is_int($value)) {
+        return $value >= 1 && $value <= 2147483647 ? $value : null;
+    }
+    if (!is_string($value) || preg_match('/^[1-9][0-9]{0,9}$/D', $value) !== 1) {
+        return null;
+    }
+    $id = (int) $value;
+    return $id <= 2147483647 ? $id : null;
+}
+
 /** Redirects to an app path (always inside the app, never to an external URL) and stops. */
 function redirect(string $path): never
 {
@@ -138,6 +155,15 @@ function render(string $template, array $data = []): void
         'user'    => $data['user'] ?? null,
         'content' => $content,
     ]);
+}
+
+/** Renders templates/partials/<name>.php with $data and returns the HTML (for use inside templates). */
+function partial(string $name, array $data = []): string
+{
+    if (!preg_match('#^[a-z0-9_-]+$#', $name)) {
+        throw new InvalidArgumentException("Invalid partial name: $name");
+    }
+    return render_to_string(dirname(__DIR__) . "/templates/partials/$name.php", $data);
 }
 
 /** Includes a PHP template file with $data as local variables and returns its output. */
