@@ -25,7 +25,19 @@ final class OrderRules
         if (!$isUrgent) {
             return null;
         }
-        $length = mb_strlen(trim($reason), 'UTF-8');
+        return self::reasonError($reason);
+    }
+
+    /**
+     * A free-text reason (urgent S1, close M4): valid UTF-8 without control characters
+     * (tab and line breaks allowed), 5 to 200 characters after trimming. Anything else would
+     * otherwise reach PostgreSQL and fail as a server error instead of a field error.
+     */
+    public static function reasonError(string $reason): ?string
+    {
+        $length = mb_check_encoding($reason, 'UTF-8') && preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $reason) !== 1
+            ? mb_strlen(trim($reason), 'UTF-8')
+            : -1;
         return $length >= self::REASON_MIN && $length <= self::REASON_MAX
             ? null
             : 'Enter a reason of ' . self::REASON_MIN . ' to ' . self::REASON_MAX . ' characters';

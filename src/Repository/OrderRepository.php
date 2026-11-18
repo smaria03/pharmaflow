@@ -7,11 +7,12 @@ namespace PharmaFlow\Repository;
 use DateTimeImmutable;
 use PDO;
 use PharmaFlow\Model\Order;
+use PharmaFlow\Model\OrderEvent;
 use PharmaFlow\Model\OrderItem;
 use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\QueueEntry;
 
-/** SQL for orders, order_items and order_events. */
+/** SQL for orders, order_items and order_events (plus the order_item_progress view). */
 final class OrderRepository
 {
     public function __construct(private readonly PDO $pdo)
@@ -50,14 +51,39 @@ final class OrderRepository
         $stmt->execute(['order' => $orderId, 'user' => $userId, 'status' => $status->value, 'note' => $note]);
     }
 
-    /** The order with its items, or null when the id does not exist. */
+    /** The order with its items and timeline, or null when the id does not exist. */
     public function findById(int $id): ?Order
+    {
+        return $this->load($id, false);
+    }
+
+    /**
+     * Same as findById, but locks the order row (SELECT … FOR UPDATE) until the transaction ends.
+     * Call inside a transaction, before locking any medication rows (SPEC section 6).
+     */
+    public function lockForUpdate(int $id): ?Order
+    {
+        return $this->load($id, true);
+    }
+
+    /** Sets a new status and moves the version on (updated_at strictly increases). */
+    public function updateStatus(int $orderId, OrderStatus $status): void
+    {
+        $stmt = $this->pdo->prepare(
+            "UPDATE orders SET status = :status,
+                    updated_at = greatest(now(), updated_at + interval '1 microsecond')
+              WHERE id = :id"
+        );
+        $stmt->execute(['status' => $status->value, 'id' => $orderId]);
+    }
+
+    private function load(int $id, bool $forUpdate): ?Order
     {
         $stmt = $this->pdo->prepare(
             'SELECT o.id, o.ward_id, w.name AS ward_name, o.created_by, o.status, o.is_urgent,
                     o.urgent_reason, o.created_at, o.updated_at
                FROM orders o JOIN wards w ON w.id = o.ward_id
-              WHERE o.id = :id'
+              WHERE o.id = :id' . ($forUpdate ? ' FOR UPDATE OF o' : '')
         );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
@@ -75,6 +101,7 @@ final class OrderRepository
             createdAt: new DateTimeImmutable((string) $row['created_at']),
             updatedAt: new DateTimeImmutable((string) $row['updated_at']),
             items: $this->items($id),
+            events: $this->events($id),
         );
     }
 
@@ -122,12 +149,15 @@ final class OrderRepository
         ), $stmt->fetchAll());
     }
 
-    /** @return list<OrderItem> in the order they were added */
+    /** @return list<OrderItem> in the order they were added, with sent/pending and shelf stock */
     private function items(int $orderId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT oi.id, oi.order_id, oi.medication_id, m.name, m.strength, m.form, oi.qty_ordered
-               FROM order_items oi JOIN medications m ON m.id = oi.medication_id
+            'SELECT oi.id, oi.order_id, oi.medication_id, m.name, m.strength, m.form, oi.qty_ordered,
+                    p.qty_sent, p.qty_pending, m.current_stock
+               FROM order_items oi
+               JOIN medications m ON m.id = oi.medication_id
+               JOIN order_item_progress p ON p.order_item_id = oi.id
               WHERE oi.order_id = :id ORDER BY oi.id'
         );
         $stmt->execute(['id' => $orderId]);
@@ -139,6 +169,26 @@ final class OrderRepository
             strength: (string) $row['strength'],
             form: (string) $row['form'],
             qtyOrdered: (int) $row['qty_ordered'],
+            qtySent: (int) $row['qty_sent'],
+            qtyPending: (int) $row['qty_pending'],
+            inStock: (int) $row['current_stock'],
+        ), $stmt->fetchAll());
+    }
+
+    /** @return list<OrderEvent> oldest first */
+    private function events(int $orderId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT e.status, e.note, e.created_at, u.username
+               FROM order_events e JOIN users u ON u.id = e.user_id
+              WHERE e.order_id = :id ORDER BY e.created_at, e.id'
+        );
+        $stmt->execute(['id' => $orderId]);
+        return array_map(static fn (array $row): OrderEvent => new OrderEvent(
+            status: OrderStatus::from((string) $row['status']),
+            username: (string) $row['username'],
+            note: $row['note'] === null ? null : (string) $row['note'],
+            createdAt: new DateTimeImmutable((string) $row['created_at']),
         ), $stmt->fetchAll());
     }
 }

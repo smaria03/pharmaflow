@@ -52,6 +52,14 @@ final class OrderRulesTest extends TestCase
         $this->assertSame($valid ? null : self::REASON_ERROR, OrderRules::urgentReasonError(true, $reason));
     }
 
+    public function testUrgentReasonWithInvalidUtf8OrControlCharactersIsAFieldError(): void
+    {
+        foreach (["Sepsis \xC3\x28 protocol", "Sepsis\0protocol", "Sepsis\x1Bprotocol", "Sepsis\x7Fprotocol"] as $reason) {
+            $this->assertSame(self::REASON_ERROR, OrderRules::urgentReasonError(true, $reason), bin2hex($reason));
+        }
+        $this->assertNull(OrderRules::urgentReasonError(true, "Sepsis\tprotocol\r\nstarted"));
+    }
+
     public function testReasonIsNotCheckedWhenNotUrgent(): void
     {
         $this->assertNull(OrderRules::urgentReasonError(false, ''));

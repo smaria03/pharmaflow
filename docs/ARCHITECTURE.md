@@ -68,8 +68,9 @@ pharmaflow/
 │   ├── Database.php          PDO connection (ERRMODE_EXCEPTION, Europe/Lisbon)
 │   ├── Auth.php              session side of sign-in: login, logout, currentUser(), requireRole(), requireLogin()
 │   ├── ValidationException.php  carries field => message errors
+│   ├── StaleOrderException.php  order changed since the form was opened (version or status, SPEC section 6)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, AccessDecision
-│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, Shipment, OrderEvent
+│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderEvent
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
 │   │                         MedicationService, UserService
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
@@ -88,12 +89,15 @@ pharmaflow/
 ## Request lifecycle (example: confirm shipment, M3/M4)
 
 1. `POST /pharmacy/order.php?id=1042` → `bootstrap.php` starts session, loads config.
-2. Page calls `Auth::requireRole('pharmacist')`, `csrf_check()`, reads `to_send[order_item_id]`.
-3. Page calls `ShipmentService::confirm($orderId, $toSend, $userId)`.
-4. Service opens a transaction, `SELECT … FOR UPDATE` the medications, re-validates quantities,
-   inserts shipment, shipment_items, stock_movements, updates current_stock, status and order_events, commits.
-5. On `ValidationException` the page re-renders the form with errors; on success it redirects
-   (POST → redirect → GET) with a flash message.
+2. Page calls `Auth::requireRole(Role::Pharmacist)`, `csrf_check()`, reads `version` and `to_send[order_item_id]`.
+3. Page calls `ShipmentService::confirm($user, $orderId, $toSend, $version)`.
+4. Service opens a transaction, locks the order row (`OrderRepository::lockForUpdate`), checks version and
+   status, then locks the medications `FOR UPDATE` in ascending id order, re-validates quantities against
+   the locked stock, inserts shipment, shipment_items, stock_movements, updates current_stock, status
+   (+ `updated_at`) and order_events, commits.
+5. On `ValidationException` the page re-renders the form with errors and the typed values; on
+   `StaleOrderException` it re-renders with fresh values and the "This order changed…" message; on
+   success it redirects (POST → redirect → GET) with a flash message.
 
 ## Cross-cutting
 
@@ -105,6 +109,8 @@ pharmaflow/
 - **Auto-refresh:** an element with `data-poll` is re-fetched every 4 s with `?fragment=1`; the page
   returns only that partial template, with `fragment_version()` (sha1 of the HTML) in `X-Fragment-Version`.
   `poll.js` swaps the HTML only when the version changed and restores focus by element id. Polling stops while the tab is hidden.
+  `data-poll-url` polls another URL: the pharmacy order detail polls only its status banner
+  (`?fragment=1&known=<order version>`), which stays empty until the order changes, so the shipment form is never replaced.
 - **Deployment (FEUP):** the project folder is uploaded to `~/public_html/pharmaflow/`. `src/`, `templates/`,
   `db/`, `tests/`, `docs/` and `config.local.php` are protected with `.htaccess` (`Require all denied`).
   The app URL is `https://<feup-host>/~<user>/pharmaflow/public/`. Links are built with `url()` from `base_url` in config.

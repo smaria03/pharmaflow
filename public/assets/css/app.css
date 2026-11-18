@@ -297,6 +297,26 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 .details dd { margin: 0; overflow-wrap: anywhere; }
 .urgent-reason { display: block; margin-top: var(--space-1); }
 
+/* Order timeline and ward progress (M4) */
+.status-time { margin-left: var(--space-2); }
+.timeline { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.timeline__item { padding: var(--space-2) 0 var(--space-2) var(--space-4); border-left: 2px solid var(--color-border); }
+.timeline__head { font-weight: 600; overflow-wrap: anywhere; }
+.timeline__note { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+
+/* Pharmacy order detail (M3, M4, S2) */
+.order-actions { margin-bottom: var(--space-4); }
+.shipment__qty input { width: 6rem; }
+.shipment__submit { margin-top: var(--space-4); }
+.close-order { margin-top: var(--space-5); border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+.close-order__summary {
+    min-height: var(--touch-target);
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+}
+
 /* Pharmacy queue (M2) */
 .goto label { font-weight: 600; }
 .goto__row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }

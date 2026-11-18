@@ -53,6 +53,36 @@ final class MedicationRepository
         return $result;
     }
 
+    /**
+     * Locks the given medications FOR UPDATE in ascending id order (avoids deadlocks between two
+     * pharmacists, SPEC section 6). Call inside a transaction, after locking the order row.
+     * @param list<int> $ids
+     * @return array<int, Medication> keyed by id
+     */
+    public function lockForUpdate(array $ids): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM medications
+              WHERE id = ANY(CAST(:ids AS INTEGER[])) ORDER BY id FOR UPDATE'
+        );
+        $stmt->execute(['ids' => self::intArray($ids)]);
+        $result = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $result[(int) $row['id']] = self::map($row);
+        }
+        return $result;
+    }
+
+    /**
+     * Adds a signed quantity to the cached balance (ADR-004). Always in the same transaction as the
+     * stock_movements row; CHECK (current_stock >= 0) refuses a negative result.
+     */
+    public function changeStock(int $id, int $delta): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE medications SET current_stock = current_stock + :delta WHERE id = :id');
+        $stmt->execute(['delta' => $delta, 'id' => $id]);
+    }
+
     /** PostgreSQL array literal built only from integers, passed as a bound parameter. */
     private static function intArray(array $ids): string
     {

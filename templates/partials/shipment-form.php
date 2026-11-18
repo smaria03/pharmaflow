@@ -1,0 +1,58 @@
+<?php
+/**
+ * M3/M4: "Confirm shipment" on an open order. Per item: ordered, already sent, pending, in stock and
+ * an editable "To send" (default min(pending, in stock)). The server re-checks every value.
+ * @var \PharmaFlow\Model\Order $order
+ * @var array<int, string> $toSend order item id => quantity as typed (after a validation error)
+ * @var array<string, string> $errors to_send.{item id}, to_send
+ */
+$formError = $errors['to_send'] ?? null;
+?>
+<form method="post" class="shipment" action="<?= e(url('/pharmacy/order.php?id=' . $order->id)) ?>">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="confirm">
+    <input type="hidden" name="version" value="<?= e($order->version()) ?>">
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Medication</th>
+                <th scope="col">Ordered</th>
+                <th scope="col">Already sent</th>
+                <th scope="col">Pending</th>
+                <th scope="col">In stock</th>
+                <th scope="col">To send</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($order->items as $item): ?>
+                <?php
+                $error = $errors["to_send.{$item->id}"] ?? null;
+                $inputId = "to-send-{$item->id}";
+                ?>
+                <tr>
+                    <td><?= e($item->displayName()) ?></td>
+                    <td><?= e($item->qtyOrdered) ?></td>
+                    <td><?= e($item->qtySent) ?></td>
+                    <td><?= e($item->qtyPending) ?></td>
+                    <td><?= e($item->inStock) ?></td>
+                    <td class="shipment__qty">
+                        <input type="number" id="<?= e($inputId) ?>" name="to_send[<?= e($item->id) ?>]"
+                               value="<?= e($toSend[$item->id] ?? (string) $item->maxToSend()) ?>"
+                               min="0" max="<?= e($item->maxToSend()) ?>" step="1" inputmode="numeric"
+                               aria-label="To send for <?= e($item->displayName()) ?>"
+                               <?= $error !== null ? 'aria-invalid="true" aria-describedby="' . e("$inputId-error") . '"' : '' ?>>
+                        <?php if ($error !== null): ?>
+                            <span class="field__error" id="<?= e("$inputId-error") ?>"><?= e($error) ?></span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php if ($formError !== null): ?>
+        <p class="field__error" id="to_send-error"><?= e($formError) ?></p>
+    <?php endif; ?>
+    <button type="submit" class="button shipment__submit">Confirm shipment</button>
+</form>

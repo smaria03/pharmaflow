@@ -1,10 +1,28 @@
 <?php
 /**
- * Screen 7: Order detail (pharmacy). Minimal read-only view for M2; M3 adds the shipment form.
+ * Screen 7: Order detail (pharmacy). Open orders: Start preparing (S2), Confirm shipment (M3, M4),
+ * Close order (M4). Finished orders are read-only. Only the status banner polls (M3, NF1).
  * @var \PharmaFlow\Model\Order $order
+ * @var array<int, string> $toSend
+ * @var string $reason
+ * @var array<string, string> $errors
+ * @var string|null $changedMessage the stale-order message (SPEC section 6)
+ * @var string $bannerHtml already-escaped HTML from partials/order-banner.php
+ * @var string $bannerVersion
+ * @var string $pollUrl
  */
 ?>
 <h1>Order <?= e($order->number()) ?></h1>
+
+<?php if ($changedMessage !== null): ?>
+    <div class="flash flash--error" role="alert"><?= e($changedMessage) ?></div>
+<?php elseif ($errors !== []): ?>
+    <div class="flash flash--error" role="alert">Please correct the errors below.</div>
+<?php endif; ?>
+
+<div id="order-banner" aria-live="polite" data-poll data-version="<?= e($bannerVersion) ?>"
+     data-poll-url="<?= e($pollUrl) ?>" data-poll-login="<?= e(url('/login.php')) ?>"><?= $bannerHtml ?></div>
+
 <section class="card">
     <dl class="details">
         <dt>Status</dt>
@@ -22,16 +40,30 @@
         <?php endif; ?>
     </dl>
 
+    <?php if ($order->status->canStartPreparing()): ?>
+        <form method="post" class="order-actions" action="<?= e(url('/pharmacy/order.php?id=' . $order->id)) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="start_preparing">
+            <input type="hidden" name="version" value="<?= e($order->version()) ?>">
+            <button type="submit" class="button button--secondary">Start preparing</button>
+        </form>
+    <?php endif; ?>
+
     <h2>Items</h2>
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th scope="col">Medication</th><th scope="col">Ordered</th></tr></thead>
-            <tbody>
-            <?php foreach ($order->items as $item): ?>
-                <tr><td><?= e($item->displayName()) ?></td><td><?= e($item->qtyOrdered) ?></td></tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
+    <?php if ($order->status->canShip()): ?>
+        <?= partial('shipment-form', ['order' => $order, 'toSend' => $toSend, 'errors' => $errors]) ?>
+    <?php else: ?>
+        <?= partial('order-items', ['order' => $order, 'sentHeading' => 'Already sent']) ?>
+    <?php endif; ?>
+
+    <?php if ($order->status->canClose()): ?>
+        <?= partial('close-order-form', ['order' => $order, 'reason' => $reason, 'error' => $errors['reason'] ?? null]) ?>
+    <?php endif; ?>
+</section>
+
+<section class="card">
+    <?= partial('order-timeline', ['events' => $order->events]) ?>
     <p><a href="<?= e(url('/pharmacy/queue.php')) ?>">Back to the queue</a></p>
 </section>
+
+<script src="<?= e(url('/assets/js/poll.js')) ?>" defer></script>
