@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PharmaFlow\Service;
 
+use DateTimeImmutable;
 use LogicException;
 use PDO;
 use PharmaFlow\AccessDeniedException;
@@ -11,6 +12,7 @@ use PharmaFlow\Database;
 use PharmaFlow\Model\Medication;
 use PharmaFlow\Model\Order;
 use PharmaFlow\Model\OrderStatus;
+use PharmaFlow\Model\OrderSummary;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\User;
 use PharmaFlow\Repository\MedicationRepository;
@@ -18,9 +20,14 @@ use PharmaFlow\Repository\OrderRepository;
 use PharmaFlow\ValidationException;
 use Throwable;
 
-/** Ward side of orders: new order (M1, S1) and the nurse's view of an order. */
+/** Ward side of orders: new order (M1, S1), the ward's order list (M5) and the nurse's view of an order. */
 final class OrderService
 {
+    /** M5: finished orders stay in the ward list this many days after they finished. */
+    private const FINISHED_VISIBLE_DAYS = 7;
+    /** M5: at most this many rows in the ward list (open and finished together). */
+    private const WARD_LIST_LIMIT = 50;
+
     private readonly PDO $pdo;
     private readonly MedicationRepository $medications;
     private readonly OrderRepository $orders;
@@ -106,6 +113,20 @@ final class OrderService
             $this->pdo->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * M5: the nurse's own ward's orders, newest first: every open order plus orders that finished
+     * in the last 7 days, at most 50 rows. Older orders stay reachable by URL (findForWard).
+     * @return list<OrderSummary>
+     */
+    public function wardOrders(User $nurse): array
+    {
+        if ($nurse->role !== Role::Nurse || $nurse->wardId === null) {
+            throw new LogicException('Only nurses have a ward order list.');
+        }
+        $finishedSince = new DateTimeImmutable('-' . self::FINISHED_VISIBLE_DAYS . ' days');
+        return $this->orders->forWard($nurse->wardId, $finishedSince, self::WARD_LIST_LIMIT);
     }
 
     /**

@@ -70,7 +70,7 @@ pharmaflow/
 │   ├── ValidationException.php  carries field => message errors
 │   ├── StaleOrderException.php  order changed since the form was opened (version or status, SPEC section 6)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, AccessDecision
-│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderEvent
+│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
 │   │                         MedicationService, UserService
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,

@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-// Screen 5: Order detail (ward). Minimal read-only view for M1; M5 adds sent/pending, timeline, polling.
+// Screen 5: Order detail (ward), read-only (M5). With ?fragment=1 (poll.js) only the detail
+// (status, items, timeline) is returned, with its version in the X-Fragment-Version header.
 
 require __DIR__ . '/../../src/bootstrap.php';
 
@@ -31,4 +32,20 @@ if ($order === null) {
     exit;
 }
 
-render('ward/order', ['title' => 'Order ' . $order->number(), 'user' => $user, 'order' => $order]);
+$detailHtml = partial('ward-order-detail', ['order' => $order]);
+$version = fragment_version($detailHtml);
+
+if (Auth::isPoll()) {
+    header('Content-Type: text/html; charset=utf-8');   // Cache-Control: set by Auth::requireRole
+    header('X-Fragment-Version: ' . $version);
+    echo $detailHtml;
+    exit;
+}
+
+render('ward/order', [
+    'title'      => 'Order ' . $order->number(),
+    'user'       => $user,
+    'order'      => $order,
+    'detailHtml' => $detailHtml,
+    'version'    => $version,
+]);

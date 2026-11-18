@@ -10,6 +10,7 @@ use PharmaFlow\Model\Order;
 use PharmaFlow\Model\OrderEvent;
 use PharmaFlow\Model\OrderItem;
 use PharmaFlow\Model\OrderStatus;
+use PharmaFlow\Model\OrderSummary;
 use PharmaFlow\Model\QueueEntry;
 
 /** SQL for orders, order_items and order_events (plus the order_item_progress view). */
@@ -146,6 +147,39 @@ final class OrderRepository
             status: OrderStatus::from((string) $row['status']),
             preparedBy: $row['prepared_by'] === null ? null : (string) $row['prepared_by'],
             preparingSince: $row['preparing_since'] === null ? null : new DateTimeImmutable((string) $row['preparing_since']),
+        ), $stmt->fetchAll());
+    }
+
+    /**
+     * A ward's orders, newest first (M5): every open order, plus finished ones whose last change
+     * (updated_at = finish time) is at or after $finishedSince; at most $limit rows in total.
+     * @return list<OrderSummary>
+     */
+    public function forWard(int $wardId, DateTimeImmutable $finishedSince, int $limit): array
+    {
+        $open = OrderStatus::open();
+        $placeholders = implode(', ', array_map(static fn (int $i): string => ":open$i", array_keys($open)));
+        $stmt = $this->pdo->prepare(
+            "SELECT o.id, o.created_at, o.is_urgent, o.status,
+                    (SELECT count(*) FROM order_items oi WHERE oi.order_id = o.id) AS item_count
+               FROM orders o
+              WHERE o.ward_id = :ward AND (o.status IN ($placeholders) OR o.updated_at >= :since)
+              ORDER BY o.created_at DESC, o.id DESC
+              LIMIT :limit"
+        );
+        $stmt->bindValue('ward', $wardId, PDO::PARAM_INT);
+        $stmt->bindValue('since', $finishedSince->format('Y-m-d\\TH:i:s.uP'));
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        foreach ($open as $i => $status) {
+            $stmt->bindValue("open$i", $status->value);
+        }
+        $stmt->execute();
+        return array_map(static fn (array $row): OrderSummary => new OrderSummary(
+            id: (int) $row['id'],
+            createdAt: new DateTimeImmutable((string) $row['created_at']),
+            itemCount: (int) $row['item_count'],
+            isUrgent: (bool) $row['is_urgent'],
+            status: OrderStatus::from((string) $row['status']),
         ), $stmt->fetchAll());
     }
 
