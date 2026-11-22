@@ -287,7 +287,7 @@ As a nurse, I want to cancel an order not yet started, so the pharmacy doesn't w
 | NF1  | **Freshness:** queue, ward order list and order detail reflect changes within 5 s (polling every 4 s; polling pauses when the tab is hidden). The fragment carries a version/hash; the DOM is replaced only when it changed, and keyboard focus is restored to the same row afterwards. Pharmacy order detail polls only its status banner (M3). Polls don't extend the session (section 4). |
 | NF2  | **Integrity:** shipments, deliveries and corrections are atomic transactions with row locks; stock can never go negative even with two pharmacists confirming at once. |
 | NF3  | **Security:** prepared statements for every query; `htmlspecialchars` on every output; CSRF token on every POST form; `password_hash`/`password_verify`; server-side validation of every input; role check on every page; DB credentials only in `config.local.php` (not in git); `display_errors` off in production. |
-| NF4  | **Mobile:** every screen usable at 360 px width without horizontal scrolling; touch targets at least 44 px. |
+| NF4  | **Mobile:** every screen usable at 360 px width without horizontal scrolling. Buttons and form controls at least 44 px; text links meet WCAG 2.2 SC 2.5.8 (at least 24 px, or inline in a sentence). |
 | NF5  | **Accessibility:** WCAG 2.1 AA contrast; every input has a label; full keyboard use with visible focus; status never conveyed by colour alone; one `h1` per page. |
 | NF6  | **Performance:** every page responds in under 1 s with the seed data. |
 | NF7  | **Hosting:** runs on the FEUP Apache server (PHP 8 + PostgreSQL) and is reachable at a public URL. |

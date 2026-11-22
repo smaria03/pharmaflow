@@ -76,3 +76,49 @@ test('each account is reachable without scrolling the users table sideways', asy
   await name.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('nurse.im01');
 });
+
+/**
+ * NF4 target sizes: buttons and form controls at least 44 px tall; a text link that stands alone (the only
+ * text in its block, e.g. a table username or an error-summary entry) at least 24 px (WCAG 2.2 SC 2.5.8).
+ * Links inside a sentence are exempt. A checkbox counts with its label, which is 44 px.
+ */
+function smallTargets(page) {
+  return page.evaluate(() => {
+    const problems = [];
+    const visible = (el) => el.getClientRects().length > 0 && !el.closest('[hidden], .visually-hidden');
+    document.querySelectorAll('main button, main select, main textarea, main summary, main input').forEach((el) => {
+      if (!visible(el) || ['hidden', 'checkbox', 'radio'].includes(el.type)) return;
+      const h = el.getBoundingClientRect().height;
+      if (h < 44) problems.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.name || '').trim()}" ${Math.round(h)} px`);
+    });
+    document.querySelectorAll('main a').forEach((el) => {
+      if (!visible(el)) return;
+      const standalone = el.parentElement.textContent.trim() === el.textContent.trim();
+      const h = el.getBoundingClientRect().height;
+      if (standalone && h < 24) problems.push(`link "${el.textContent.trim()}" ${Math.round(h)} px`);
+    });
+    return problems;
+  });
+}
+
+for (const [username, paths] of Object.entries(SCREENS)) {
+  test(`NF4 target sizes on ${username}'s screens`, async ({ page }) => {
+    await signIn(page, username);
+    for (const path of paths) {
+      await page.goto(path);
+      expect.soft(await smallTargets(page), path).toEqual([]);
+    }
+  });
+}
+
+test('NF4 target sizes in error states: error summary and 403 page', async ({ page }) => {
+  await signIn(page, 'admin.01');
+  await page.goto('/admin/medication-edit.php');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.error-summary')).toBeVisible();
+  await page.waitForLoadState('load');   // measure with the stylesheet applied, not before it arrives
+  expect.soft(await smallTargets(page), 'error summary').toEqual([]);
+  await page.goto('/pharmacy/queue.php');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("You don't have access to this page");
+  expect.soft(await smallTargets(page), '403 page').toEqual([]);
+});

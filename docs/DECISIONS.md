@@ -171,3 +171,18 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   (only the ward is editable and the actions are idempotent; SPEC section 10). Covered by `e2e/first-login`
   (reload no longer shows it), `Unit/TemporaryPasswordSessionTest` (once, 60 s), `Integration/AuthSessionTest`
   (dropped on any request) and `Unit/Service/UserRulesTest` (length, alphabet).
+
+## ADR-016 — Touch targets: 44 px for controls, WCAG 2.5.8 for text links
+- **Date:** 2026-11-22 · **Status:** Accepted
+- **Context:** NF4 asked for touch targets of at least 44 px everywhere. The UX review (#18) found text links of
+  18 px: inline links inside sentences, standalone links under a table or a heading, and later the table usernames
+  and error-summary entries. Making every link 44 px would put large gaps inside sentences and lists. WCAG 2.2
+  SC 2.5.8 (AA) asks for 24 px, and exempts links inside a sentence.
+- **Decision:** NF4 now says: buttons and form controls at least 44 px; text links meet WCAG 2.2 SC 2.5.8 (at least
+  24 px, or inline in a sentence). Standalone links get `display: inline-block` (`.link-standalone`,
+  `.users-table th a`, `.error-summary a`), so the whole 24 px line is the target. Navigation, back links and the
+  catalog's Stock/Edit links keep 44 px.
+- **Consequences:** A new standalone link needs one of those classes, or the 44 px back-link style.
+  `e2e/mobile` (NF4 target sizes) checks every role's screens and the error states, at desktop and 360 px.
+  It treats a link as standalone when it is the only text in its parent element.
+

@@ -77,6 +77,9 @@ img { max-width: 100%; height: auto; }
 
 a { color: var(--color-primary-strong); text-underline-offset: 2px; }
 a:hover { color: var(--color-primary-strong-hover); }
+/* NF4: a text link standing alone (not inside a sentence) is at least 24 px tall (WCAG 2.2 SC 2.5.8).
+   inline-block makes the target the full 24 px line instead of the 18 px text box. */
+.link-standalone, .users-table th a, .error-summary a { display: inline-block; min-height: 24px; }
 
 :focus-visible {
     outline: 3px solid var(--color-focus);
