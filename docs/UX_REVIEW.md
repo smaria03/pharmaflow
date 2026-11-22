@@ -1,6 +1,7 @@
-# UX/UI review: before
+# UX/UI review
 
-Date: 2026-11-22. Nothing has been fixed yet; this is the baseline.
+Date: 2026-11-22. The review below is the baseline. The 17 rows marked **Fix** were fixed in three batches.
+[Before and after](#before-and-after) at the end shows the result.
 
 **Method.** Every screen of all three roles was captured with Playwright at desktop (1280 × 800) and phone
 (360 × 740, touch, 2×) on freshly seeded data. Captures include error states (validation, wrong password, stale
@@ -45,3 +46,33 @@ The focus ring is visible (5.0–5.5:1). Errors use `aria-invalid` and `aria-des
 
 Screenshot numbers in the Issue column refer to files in `docs/ux/before/desktop/` (or `phone/` when prefixed),
 for example `61` = `61-admin-user-edit-confirm-open.png`.
+
+## Before and after
+
+The "after" screenshots are in [`docs/ux/after/`](ux/after/). They show the same states, with the same file names,
+taken the same way on freshly seeded data.
+
+| Finding | Before | After |
+|---------|--------|-------|
+| **#1** Disclosures look like headings; destructive confirmations look like normal buttons (Manage account, desktop) | ![before](ux/before/desktop/61-admin-user-edit-confirm-open.png) | ![after](ux/after/desktop/61-admin-user-edit-confirm-open.png) |
+| **#2, #5** Shipment table broke words letter by letter; now it scrolls in its own box with an edge shadow, and the short item is flagged (Pharmacy order, 360 px) | ![before](ux/before/phone/32-pharm-order-urgent-submitted.png) | ![after](ux/after/phone/32-pharm-order-urgent-submitted.png) |
+| **#3, #4, #10** No feedback on Add, catalog in a nested scroll box, five-row top bar; now "✓ 20 in your order", a sticky "Your order (2)" link, and a three-row top bar (New order, 360 px) | ![before](ux/before/phone/14-nurse-new-order-lines-stock-warning.png) | ![after](ux/after/phone/14-nurse-new-order-lines-stock-warning.png) |
+| **#7, #8** Medication names small and grey, rows about 105 px tall; now names are the main text and rows about 60 px (Catalog, desktop) | ![before](ux/before/desktop/50-admin-catalog.png) | ![after](ux/after/desktop/50-admin-catalog.png) |
+
+**How the fixes are tested.** The new tests are `e2e/mobile.spec.js` and `e2e/accessibility.spec.js`, plus
+`Unit/OrderNotesTemplateTest`, `Unit/ErrorSummaryTemplateTest` and new cases in `OrderTest`, `RoleTest` and
+`QueueListTemplateTest`. Each fix was tested first: the test failed, then passed. For #2, the "no word broken
+mid-word" check measures every word in `<main>` on each role's screens. It catches a regression that the existing
+"no horizontal scroll" test did not.
+
+**Where the fix differs from the proposed fix.**
+- #16: the count is in a summary line at the top of the polled list ("5 pending orders · Urgent first, then oldest
+  first"), not in the h1. The h1 sits outside the polled region, and it stays "Queue" to match the navigation label.
+- #2 also gained two things not in the proposed fix. Tables show an edge shadow when they can scroll sideways, and
+  cells have less padding below 480 px so 4-column tables fit at 360 px.
+- After #2, the phone users table hid "Edit" off to the right. The username now links to the account as well.
+
+**Still open.** NF4 asks for 44 px touch targets. The text links left at 18 px are inline sentence links,
+error-summary entries and the usernames in table rows. They fall under #18 (Won't fix: WCAG 2.5.8 spacing exception).
+If NF4 is read strictly, #18 needs revisiting.
+
