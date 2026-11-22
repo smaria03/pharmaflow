@@ -8,6 +8,8 @@
 use PharmaFlow\Model\OrderStatus;
 
 $pendingHeading = $order->status === OrderStatus::Closed ? 'Not supplied' : 'Pending';
+// After a partial shipment the quantities still to come stand out (UX review #11)
+$markPending = $order->status->isOpen() && $order->hasShipments();
 ?>
 <div class="table-wrap">
     <table>
@@ -25,7 +27,7 @@ $pendingHeading = $order->status === OrderStatus::Closed ? 'Not supplied' : 'Pen
                 <td><?= e($item->displayName()) ?></td>
                 <td><?= e($item->qtyOrdered) ?></td>
                 <td><?= e($item->qtySent) ?></td>
-                <td><?= e($item->qtyPending) ?></td>
+                <td<?= $markPending && $item->qtyPending > 0 ? ' class="order-items__pending"' : '' ?>><?= e($item->qtyPending) ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

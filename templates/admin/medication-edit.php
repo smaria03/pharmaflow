@@ -29,8 +29,11 @@ $disabled = $isUsed ? 'disabled' : '';
     <h1><?= $medication === null ? 'Add medication' : 'Edit medication' ?></h1>
     <?php if ($changedMessage !== null): ?>
         <div class="flash flash--error" role="alert"><?= e($changedMessage) ?></div>
-    <?php elseif ($errors !== []): ?>
-        <div class="flash flash--error" role="alert">Please correct the errors below.</div>
+    <?php else: ?>
+        <?= partial('error-summary', ['errors' => $errors, 'fields' => [
+            'name' => ['name', 'Name'], 'strength' => ['strength', 'Strength'],
+            'form' => ['form', 'Form'], 'min_stock' => ['min_stock', 'Minimum level'],
+        ]]) ?>
     <?php endif; ?>
 
     <form method="post" action="<?= e($action) ?>" novalidate>

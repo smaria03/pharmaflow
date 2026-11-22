@@ -13,9 +13,13 @@ foreach ($catalog as $medication) {
 }
 ?>
 <h1>New order</h1>
-<?php if ($errors !== []): ?>
-    <div class="flash flash--error" role="alert">Please correct the errors below.</div>
-<?php endif; ?>
+<?php
+$fields = ['items' => ['order-heading', 'Your order'], 'urgent_reason' => ['urgent_reason', 'Reason for urgency']];
+foreach ($quantities as $id => $quantity) {
+    $fields["item.$id"] = ["item-$id", isset($byId[$id]) ? $byId[$id]->displayName() : "Medication $id"];
+}
+?>
+<?= partial('error-summary', ['errors' => $errors, 'fields' => $fields]) ?>
 
 <form id="new-order" method="post" action="<?= e(url('/ward/new-order.php')) ?>" novalidate>
     <?= csrf_field() ?>
@@ -39,6 +43,7 @@ foreach ($catalog as $medication) {
                                 <?= partial('stock-badge', ['status' => $medication->stockStatus()]) ?>
                                 <span class="muted"><?= e($medication->currentStock) ?> in pharmacy stock</span>
                             </span>
+                            <span class="catalog__in-order" hidden></span>
                         </div>
                         <div class="catalog__add">
                             <input type="number" value="1" min="1" max="9999" step="1" inputmode="numeric"
@@ -50,6 +55,9 @@ foreach ($catalog as $medication) {
                 <?php endforeach; ?>
             </ul>
             <p class="muted" id="catalog-empty" hidden>No medications match your search.</p>
+            <p id="order-status" class="visually-hidden" role="status" aria-live="polite"></p>
+            <a class="order-jump" id="order-jump" href="#order-heading" hidden><span id="order-jump-text">Your
+                    order (0)</span><span aria-hidden="true">&nbsp;↓</span></a>
         </section>
 
         <section class="card" aria-labelledby="order-heading">

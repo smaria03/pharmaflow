@@ -19,9 +19,9 @@ $error = static fn (string $field): string => isset($errors[$field])
 ?>
 <section class="card card--narrow">
     <h1>Add account</h1>
-    <?php if ($errors !== []): ?>
-        <div class="flash flash--error" role="alert">Please correct the errors below.</div>
-    <?php endif; ?>
+    <?= partial('error-summary', ['errors' => $errors, 'fields' => [
+        'username' => ['username', 'Username'], 'role' => ['role', 'Role'], 'ward_id' => ['ward_id', 'Ward'],
+    ]]) ?>
 
     <form method="post" action="<?= e(url('/admin/user-edit.php')) ?>" novalidate>
         <?= csrf_field() ?>

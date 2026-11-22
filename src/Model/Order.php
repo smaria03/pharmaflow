@@ -59,6 +59,18 @@ final class Order
         return ($count === 1 ? '1 item' : "$count items") . ' still pending';
     }
 
+    /** @return list<OrderItem> lines with a quantity still pending, in line order (UX review #11) */
+    public function pendingItems(): array
+    {
+        return array_values(array_filter($this->items, static fn (OrderItem $item): bool => $item->qtyPending > 0));
+    }
+
+    /** @return list<OrderItem> lines the shelf can't fully cover now, in line order (UX review #5) */
+    public function shortItems(): array
+    {
+        return array_values(array_filter($this->items, static fn (OrderItem $item): bool => $item->shortBy() > 0));
+    }
+
     /** Whether at least one shipment sent something for this order. */
     public function hasShipments(): bool
     {

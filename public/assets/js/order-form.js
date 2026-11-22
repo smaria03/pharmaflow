@@ -1,5 +1,7 @@
 // New order form (M1): filter the catalog as the nurse types, add/update/remove lines,
 // live stock warning, and disable Submit after the first click. The server re-checks everything.
+// Every Add/Remove is confirmed: a polite live region, "N in your order" on the catalog item, and on
+// narrow screens a sticky "Your order (N)" link, because the order is far below the catalog (UX review #3).
 (function () {
   'use strict';
 
@@ -13,6 +15,9 @@
   const orderEmpty = document.getElementById('order-empty');
   const template = document.getElementById('order-line-template');
   const submit = document.getElementById('submit-order');
+  const status = document.getElementById('order-status');
+  const jump = document.getElementById('order-jump');
+  const jumpText = document.getElementById('order-jump-text');
 
   // Same wording as PharmaFlow\Service\OrderRules::stockWarning().
   function stockWarning(quantity, stock) {
@@ -30,8 +35,33 @@
     warning.hidden = text === '';
   }
 
+  function countText() {
+    const n = lines.children.length;
+    if (n === 0) return 'No medications in your order.';
+    return n === 1 ? '1 medication in your order.' : n + ' medications in your order.';
+  }
+
+  // Cleared first so the same message twice in a row is announced again.
+  function announce(text) {
+    status.textContent = '';
+    window.requestAnimationFrame(() => { status.textContent = text; });
+  }
+
+  // "N in your order" on each catalog item that has a line.
+  function syncCatalog() {
+    catalogItems.forEach((item) => {
+      const line = findLine(item.dataset.id);
+      const inOrder = item.querySelector('.catalog__in-order');
+      inOrder.textContent = line ? line.querySelector('input').value.trim() + ' in your order' : '';
+      inOrder.hidden = !line;
+    });
+  }
+
   function updateEmpty() {
     orderEmpty.hidden = lines.children.length > 0;
+    jump.hidden = lines.children.length === 0;
+    jumpText.textContent = 'Your order (' + lines.children.length + ')';   // one text node: a clean accessible name
+    syncCatalog();
   }
 
   function findLine(id) {
@@ -78,24 +108,35 @@
       const item = addButton.closest('.catalog__item');
       const quantity = item.querySelector('input').value.trim();
       // Adding a medication again updates the quantity of its existing line.
-      const line = findLine(item.dataset.id) || createLine(item);
+      const existing = findLine(item.dataset.id);
+      const line = existing || createLine(item);
       line.querySelector('input').value = quantity;
       updateWarning(line);
       updateEmpty();
+      const name = item.dataset.name;
+      announce((existing ? 'Updated ' + name + ' to ' + quantity : 'Added ' + name + ' × ' + quantity) + '. ' + countText());
       return;
     }
     const removeButton = event.target.closest('.order-line__remove');
     if (removeButton) {
-      removeButton.closest('.order-line').remove();
+      const line = removeButton.closest('.order-line');
+      const name = line.querySelector('.order-line__name').textContent;
+      line.remove();
       updateEmpty();
+      announce('Removed ' + name + '. ' + countText());
       search.focus();
     }
   });
 
   lines.addEventListener('input', (event) => {
     const line = event.target.closest('.order-line');
-    if (line) updateWarning(line);
+    if (line) {
+      updateWarning(line);
+      syncCatalog();
+    }
   });
+
+  updateEmpty();   // lines kept after a server-side error
 
   form.addEventListener('submit', () => {
     // Reduce double submits; the server also redirects after the POST (M1).

@@ -5,8 +5,11 @@
  * @var \PharmaFlow\Model\Order $order
  * @var array<int, string> $toSend order item id => quantity as typed (after a validation error)
  * @var array<string, string> $errors to_send.{item id}, to_send
+ * Items the shelf can't cover are marked in their row and listed above the button (UX review #5).
  */
 $formError = $errors['to_send'] ?? null;
+$shortItems = $order->shortItems();
+$canSendSomething = array_filter($order->items, static fn ($item): bool => $item->maxToSend() > 0) !== [];
 ?>
 <form method="post" class="shipment" action="<?= e(url('/pharmacy/order.php?id=' . $order->id)) ?>">
     <?= csrf_field() ?>
@@ -30,12 +33,17 @@ $formError = $errors['to_send'] ?? null;
                 $error = $errors["to_send.{$item->id}"] ?? null;
                 $inputId = "to-send-{$item->id}";
                 ?>
-                <tr>
+                <tr<?= $item->shortBy() > 0 ? ' class="shipment__row--short"' : '' ?>>
                     <td><?= e($item->displayName()) ?></td>
                     <td><?= e($item->qtyOrdered) ?></td>
                     <td><?= e($item->qtySent) ?></td>
                     <td><?= e($item->qtyPending) ?></td>
-                    <td><?= e($item->inStock) ?></td>
+                    <td>
+                        <?= e($item->inStock) ?>
+                        <?php if ($item->shortBy() > 0): ?>
+                            <span class="shipment__short"><?= e($item->shortBy()) ?> short</span>
+                        <?php endif; ?>
+                    </td>
                     <td class="shipment__qty">
                         <input type="number" id="<?= e($inputId) ?>" name="to_send[<?= e($item->id) ?>]"
                                value="<?= e($toSend[$item->id] ?? (string) $item->maxToSend()) ?>"
@@ -53,6 +61,15 @@ $formError = $errors['to_send'] ?? null;
     </div>
     <?php if ($formError !== null): ?>
         <p class="field__error" id="to_send-error"><?= e($formError) ?></p>
+    <?php endif; ?>
+    <?php if ($shortItems !== []): ?>
+        <div class="note note--partial shipment__shortage">
+            <?php foreach ($shortItems as $item): ?>
+                <p><?= e(($item->inStock > 0 ? "Only {$item->inStock} in stock" : 'None in stock')
+                    . " for {$item->displayName()}: {$item->shortBy()} stay pending.") ?></p>
+            <?php endforeach; ?>
+            <p><?= $canSendSomething ? 'If you confirm, the order will be Partially sent.' : 'Nothing can be sent now.' ?></p>
+        </div>
     <?php endif; ?>
     <button type="submit" class="button shipment__submit">Confirm shipment</button>
 </form>

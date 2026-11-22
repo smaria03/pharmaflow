@@ -16,8 +16,8 @@ $action = url('/admin/user-edit.php?id=' . $account->id);
     <h1><?= e($account->username) ?></h1>
     <?php if (isset($errors['form'])): ?>
         <div class="flash flash--error" role="alert"><?= e($errors['form']) ?></div>
-    <?php elseif ($errors !== []): ?>
-        <div class="flash flash--error" role="alert">Please correct the errors below.</div>
+    <?php else: ?>
+        <?= partial('error-summary', ['errors' => $errors, 'fields' => ['ward_id' => ['ward_id', 'Ward']]]) ?>
     <?php endif; ?>
 
     <?php if ($temporaryPassword !== null): ?>

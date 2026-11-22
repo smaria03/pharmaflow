@@ -49,3 +49,61 @@ test('#1: Reset password and Deactivate look clickable, and their confirm button
   }
   await expect(page.getByRole('button', { name: 'Save ward' })).not.toHaveCSS('background-color', DANGER);
 });
+
+test('#3: Add confirms visibly and to screen readers; on a phone a link jumps to the order', async ({ page }) => {
+  await signIn(page, 'nurse.im01');
+  await page.goto('/ward/new-order.php');
+  const item = page.locator('.catalog__item', { hasText: 'Paracetamol 500 mg tablet' });
+  await page.getByLabel('Quantity for Paracetamol 500 mg tablet', { exact: true }).fill('40');
+  await page.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();
+
+  await expect(page.locator('#order-status')).toHaveText('Added Paracetamol 500 mg tablet × 40. 1 medication in your order.');
+  await expect(page.locator('#order-status')).toHaveAttribute('aria-live', 'polite');
+  await expect(item.locator('.catalog__in-order')).toHaveText('40 in your order');
+
+  await page.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();   // again: an update
+  await expect(page.locator('#order-status')).toHaveText('Updated Paracetamol 500 mg tablet to 40. 1 medication in your order.');
+
+  const jump = page.getByRole('link', { name: 'Your order (1)' });
+  if ((page.viewportSize()?.width ?? 0) < 900) {
+    await expect(jump).toBeInViewport();
+  } else {
+    await expect(page.locator('#order-jump')).toBeAttached();
+    await expect(page.locator('#order-jump')).toBeHidden();   // both columns are on screen at desktop
+  }
+
+  await page.getByRole('button', { name: 'Remove Paracetamol 500 mg tablet' }).click();
+  await expect(page.locator('#order-status')).toHaveText('Removed Paracetamol 500 mg tablet. No medications in your order.');
+  await expect(item.locator('.catalog__in-order')).toBeHidden();
+});
+
+test('#5: the pharmacist sees which items the shelf cannot cover before confirming', async ({ page }) => {
+  await signIn(page, 'pharm.01');
+  await page.goto('/pharmacy/order.php?id=1006');   // seeded: 20 Amoxicillin ordered, 12 in stock
+  const row = page.locator('tr', { hasText: 'Amoxicillin 500 mg capsule' });
+  await expect(row).toHaveClass(/shipment__row--short/);
+  await expect(row).toContainText('8 short');
+  await expect(page.locator('.shipment__shortage')).toContainText('Only 12 in stock for Amoxicillin 500 mg capsule: 8 stay pending.');
+});
+
+test('#6: after an error the summary takes focus and links to the field', async ({ page }) => {
+  await signIn(page, 'pharm.01');
+  await page.goto('/pharmacy/order.php?id=1004');
+  await page.locator('summary', { hasText: 'Close order' }).click();
+  await page.getByLabel('Reason for closing').fill('no');
+  await page.getByRole('button', { name: 'Confirm close order' }).click();
+
+  const summary = page.locator('.error-summary');
+  await expect(summary).toBeFocused();
+  const link = summary.getByRole('link', { name: 'Reason for closing: Enter a reason of 5 to 200 characters' });
+  await expect(link).toHaveAttribute('href', '#close-reason');
+  await link.click();
+  await expect(page.getByLabel('Reason for closing')).toBeInViewport();
+});
+
+test('#11: the ward sees what is still pending and what happens next', async ({ page }) => {
+  await signIn(page, 'nurse.onc01');
+  await page.goto('/ward/order.php?id=1002');   // seeded: 10 Ceftriaxone still pending
+  await expect(page.getByText('Still pending: 10 Ceftriaxone 1 g vial.')).toBeVisible();
+  await expect(page.locator('.order-items__pending')).toHaveText('10');
+});

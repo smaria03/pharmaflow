@@ -41,6 +41,18 @@ $finishedAt = match ($order->status) {
 
     <h2>Items</h2>
     <?= partial('order-items', ['order' => $order, 'sentHeading' => 'Sent']) ?>
+    <?php if ($order->status->isOpen() && $order->hasShipments() && $order->pendingItems() !== []): ?>
+        <?php
+        $pendingList = implode(', ', array_map(
+            static fn ($item): string => "{$item->qtyPending} {$item->displayName()}",
+            $order->pendingItems(),
+        ));
+        ?>
+        <div class="note note--partial">
+            <p>Still pending: <?= e($pendingList) ?>.
+                They stay in the pharmacy queue and are sent when stock arrives.</p>
+        </div>
+    <?php endif; ?>
 </section>
 
 <section class="card">

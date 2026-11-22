@@ -20,9 +20,14 @@ $error = static fn (string $field): string => isset($errors[$field])
     : '';
 ?>
 <h1><?= e($medication->displayName()) ?></h1>
-<?php if ($errors !== []): ?>
-    <div class="flash flash--error" role="alert">Nothing was saved. Please check the form below.</div>
-<?php endif; ?>
+<?= partial('error-summary', [
+    'errors' => $errors,
+    'fields' => [
+        'quantity' => ['quantity', 'Quantity received'], 'counted' => ['counted', 'Counted quantity'],
+        'reason' => ['reason', 'Reason'],
+    ],
+    'message' => 'Nothing was saved. Please check the form below.',
+]) ?>
 
 <section class="card">
     <dl class="details">

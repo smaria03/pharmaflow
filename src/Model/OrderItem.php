@@ -34,4 +34,10 @@ final class OrderItem
     {
         return max(0, min($this->qtyPending, $this->inStock));
     }
+
+    /** How much of the pending quantity the shelf can't cover now (UX review #5); 0 when stock is enough. */
+    public function shortBy(): int
+    {
+        return max(0, $this->qtyPending - max(0, $this->inStock));
+    }
 }

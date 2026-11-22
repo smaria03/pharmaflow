@@ -16,8 +16,15 @@
 
 <?php if ($changedMessage !== null): ?>
     <div class="flash flash--error" role="alert"><?= e($changedMessage) ?></div>
-<?php elseif ($errors !== []): ?>
-    <div class="flash flash--error" role="alert">Please correct the errors below.</div>
+<?php else: ?>
+    <?php
+    $fields = ['reason' => ['close-reason', 'Reason for closing']];
+    foreach ($order->items as $item) {
+        $fields["to_send.{$item->id}"] = ["to-send-{$item->id}", "To send for {$item->displayName()}"];
+        $fields['to_send'] ??= ["to-send-{$item->id}", 'To send'];
+    }
+    ?>
+    <?= partial('error-summary', ['errors' => $errors, 'fields' => $fields]) ?>
 <?php endif; ?>
 
 <div id="order-banner" aria-live="polite" data-poll data-version="<?= e($bannerVersion) ?>"
