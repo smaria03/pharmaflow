@@ -64,7 +64,7 @@ pharmaflow/
 │       └── js/poll.js        list auto-refresh; js/order-form.js for the order form
 ├── src/
 │   ├── bootstrap.php         config, error handling, session, autoloader, helpers
-│   ├── helpers.php           e(), csrf_field(), csrf_check(), redirect(), flash(), format_time()
+│   ├── helpers.php           e(), csrf_field(), csrf_check(), redirect(), flash(), format_time(), with_query()
 │   ├── Database.php          PDO connection (ERRMODE_EXCEPTION, Europe/Lisbon)
 │   ├── Auth.php              session side of sign-in: login, logout, currentUser(), requireRole(), requireLogin()
 │   ├── ValidationException.php  carries field => message errors
@@ -75,6 +75,8 @@ pharmaflow/
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
 │   │                         StockMovement, TemporaryCredentials (shown once, never stored, ADR-015)
+│   │                         lists (S4, S5): Page (one page, SIZE = 10), CatalogFilter, UserFilter, StockFilter,
+│   │                         ActiveFilter, SearchText, CatalogPage, AccountsPage; WardOrderFilter, WardStatusFilter (S6)
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
 │   │                         MedicationService, UserService; pure input rules: OrderRules, ShipmentRules,
 │   │                         MedicationRules, StockRules, UserRules, PasswordPolicy

@@ -8,9 +8,12 @@ use LogicException;
 use PDO;
 use PDOException;
 use PharmaFlow\Database;
+use PharmaFlow\Model\AccountsPage;
+use PharmaFlow\Model\Page;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\TemporaryCredentials;
 use PharmaFlow\Model\User;
+use PharmaFlow\Model\UserFilter;
 use PharmaFlow\Model\Ward;
 use PharmaFlow\Repository\UserRepository;
 use PharmaFlow\Repository\WardRepository;
@@ -43,6 +46,15 @@ final class UserService
     {
         self::assertAdmin($admin);
         return $this->users->all();
+    }
+
+    /** S5: one page of accounts in list order, after search and filters (paged here, ADR-017). */
+    public function accountsPage(User $admin, UserFilter $filter, int $page): AccountsPage
+    {
+        $wards = $this->wards($admin);
+        $filter = $filter->withKnownWard(array_map(static fn (Ward $ward): int => $ward->id, $wards));
+        $matching = array_values(array_filter($this->accounts($admin), $filter->matches(...)));
+        return new AccountsPage(Page::of($matching, $page), $wards, $filter);
     }
 
     /** @return list<Ward> by name */

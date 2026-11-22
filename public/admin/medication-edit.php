@@ -10,6 +10,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 use PharmaFlow\Auth;
+use PharmaFlow\Model\CatalogFilter;
 use PharmaFlow\Model\Medication;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Service\MedicationService;
@@ -18,6 +19,9 @@ use PharmaFlow\ValidationException;
 
 $user = Auth::requireRole(Role::Admin);
 $service = new MedicationService();
+// The catalog as the admin left it (S4): rebuilt from the untrusted ?list=, so it is always the catalog page
+$back = CatalogFilter::listPathFrom($_GET['list'] ?? '');
+$list = (string) parse_url($back, PHP_URL_QUERY);
 
 $isEdit = array_key_exists('id', $_GET);
 $id = $isEdit ? parse_id($_GET['id']) : null;
@@ -66,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $service->update($user, $medication->id, $name, $strength, $form, $minStock, $isActive, $posted('version') ?? '');
             flash('success', 'Medication saved.');
         }
-        redirect('/admin/medications.php');
+        redirect($back);
     } catch (ValidationException $e) {
         $errors = $e->errors();
         $values = [
@@ -92,4 +96,6 @@ render('admin/medication-edit', [
     'values'     => $values,
     'errors'     => $errors,
     'changedMessage' => $changedMessage,
+    'back'       => $back,
+    'list'       => $list,
 ]);

@@ -49,6 +49,9 @@ The focus ring is visible (5.0–5.5:1). Errors use `aria-invalid` and `aria-des
 | 27 | Top bar navigation | The current section is marked by a white underline bar. A rounded "pill" in a lighter shade of the bar, with bold white text, would read more clearly, with a fainter hover on the other tabs. (`83`; options in [`docs/ux/options/`](ux/options/)) | me | Low | Choose one of options A, B or C (screenshots at desktop and 360 px). Keep `aria-current="page"` and bold text, so the colour is never the only cue; white text on the pill must be at least 4.5:1. | Fix: folder tabs, variation 1 chosen ([`27-tabs-1-filled-*`](ux/options/)) after rejecting pills A–C; variation 2 also kept for the record |
 | 28 | Manage account (user-edit) | After "Save ward", "Deactivate" or "Reactivate", the admin stays on the account page. They expect to go back to User accounts with a success message, as Edit medication does (back to the catalog). Create account and Reset password must stay, because the temporary password is shown there once. (`84`) | me | Medium | Redirect those three actions to User accounts, with a flash message that names the account. Check every other form against the same rule; see the plan for the list. | Fix |
 | 29 | Manage account | "Save ward" with the ward unchanged says "Ward changed." Nothing changed, and the nurse is correctly not signed out, but the message says otherwise. (`84`: the same ward was saved) | agent | Low | Say "No change: nurse.im01 is already in Internal Medicine." as an info message. The service reports whether the ward changed. | Fix |
+| 30 | Catalog and stock | The stock-status filter offers All, Low, Out of stock and Inactive, but not "In stock", although "In stock" is shown as a badge. (`85`) | me | Low | Offer every badge status: All, In stock, Low, Out of stock, Inactive. "In stock" lists active medications only, like Low and Out of stock. | Fix |
+| 31 | Every form (Safari) | In Safari the "Stock status" dropdown is about 23 px tall while the search field and the Search button are 44 px, and its label sits lower. Safari ignores `min-height` and padding on a native `<select>`, and the filter row aligned its fields to the bottom. The same affects every select: user filters, account role and ward, medication form. Chromium was not affected, which is why no test caught it. (`86`, `87`, WebKit) | me | Medium | Fields, dropdowns and buttons are 44 px; dropdowns get `appearance: none` with a drawn chevron; labels in a row are top-aligned and the button is level with the fields. Tests now run in Chromium and WebKit. | Fix |
+| 32 | Every screen (Safari) | In Safari the first Tab skips "Skip to main content": by default Safari's Tab moves between form controls only, not links (unless "Press Tab to highlight each item" is on, or with Option+Tab). Found by running the existing suite in WebKit. (`88`, WebKit) | agent | Low | `tabindex="0"` on the skip link puts it in Safari's default Tab order, so it is the first stop there too. | Fix |
 
 Screenshot numbers in the Issue column refer to files in `docs/ux/before/desktop/` (or `phone/` when prefixed),
 for example `61` = `61-admin-user-edit-confirm-open.png`.
@@ -92,7 +95,7 @@ test now checks both rules on every role's screens and in the error states.
 | **#28, #29** Save ward stayed on the account page and said "Ward changed." although nothing changed. Now it returns to User accounts with "No change: nurse.im01 is already in Internal Medicine." (desktop) | ![before](ux/before/desktop/84-save-ward-stays-on-account.png) | ![after](ux/after/desktop/84-save-ward-stays-on-account.png) |
 
 **How #24–#29 are tested.**
-- `e2e/accessibility`:
+- `e2e/focus-and-links` (#24, #25, #26) and `e2e/accessibility` (#27):
   - **#24:** focuses every field on the main forms, error states included, and fails if the ring overlaps a label, hint or error.
   - **#25, #26:** classifies every link on each role's screens. Inside a sentence it must stay underlined; standalone it must carry `.link-standalone`, with no underline at rest and one on hover and keyboard focus.
   - **#27:** the current tab is the page colour, bold and `aria-current`, touches the page, and has a dark focus ring; every tab colour meets 4.5:1, measured from the rendered colours.
@@ -100,4 +103,22 @@ test now checks both rules on every role's screens and in the error states.
 - `Integration/UserAccountActionsTest` (#29): saving the same ward reports "no change".
 
 The rule for where forms go is recorded in SPEC section 10.
+
+### #30–#32 and S6
+
+#31 and #32 only show in Safari, so those screenshots come from WebKit. Since this round the whole e2e suite runs
+in Chromium and WebKit, at desktop and 360 px.
+
+| Finding | Before | After |
+|---------|--------|-------|
+| **#31** The dropdown was 23 px and its label sat lower; now one height and top-aligned labels (catalog, WebKit, desktop) | ![before](ux/before/desktop/86-webkit-catalog-filter-row.png) | ![after](ux/after/desktop/86-webkit-catalog-filter-row.png) |
+| **#31** User filters at 360 px (WebKit) | ![before](ux/before/phone/87-webkit-users-filter-row.png) | ![after](ux/after/phone/87-webkit-users-filter-row.png) |
+| **#30** The stock-status options, listed under the filter bar | ![before](ux/before/desktop/85-catalog-filter-options.png) | ![after](ux/after/desktop/85-catalog-filter-options.png) |
+| **#32** The first Tab on the sign-in page (WebKit) | ![before](ux/before/desktop/88-webkit-first-tab.png) | ![after](ux/after/desktop/88-webkit-first-tab.png) |
+| **S6** My ward's orders, filtered Open + Urgent only (360 px) | ![before](ux/before/phone/89-ward-orders-filters.png) | ![after](ux/after/phone/89-ward-orders-filters.png) |
+
+**How these are tested.**
+- **#30:** `Unit/Model/ListFilterTest` (In stock is active only; the options match the badges), `Integration/ListPagesTest` and `e2e/lists` (the dropdown's options).
+- **#31:** `e2e/forms` measures every form row: equal heights, at least 44 px, filter labels on one top, the button level with the fields, and a checkbox level with the fields when they share a line. It failed in WebKit only, before the fix. The existing NF4 target-size test had also failed there, at 23 px.
+- **#32:** the existing `e2e/smoke` test ("first Tab focuses the skip link") failed in WebKit and now passes.
 

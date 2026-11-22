@@ -9,11 +9,13 @@
  * @var string $wardId selected ward (as typed after an error)
  * @var array<string, string> $errors form, ward_id
  * @var string|null $temporaryPassword shown once after create or reset
+ * @var string $back the user list as the admin left it (S5); Save ward, Deactivate, Reactivate return there
+ * @var string $list its query, carried by every form on this page
  */
-$action = url('/admin/user-edit.php?id=' . $account->id);
+$action = with_query('/admin/user-edit.php', ['id' => $account->id, 'list' => $list]);
 ?>
 <section class="card card--narrow">
-    <?= partial('back-link', ['path' => '/admin/users.php', 'label' => 'Back to user accounts']) ?>
+    <?= partial('back-link', ['path' => $back, 'label' => 'Back to user accounts']) ?>
     <h1><?= e($account->username) ?></h1>
     <?php if (isset($errors['form'])): ?>
         <div class="flash flash--error" role="alert"><?= e($errors['form']) ?></div>

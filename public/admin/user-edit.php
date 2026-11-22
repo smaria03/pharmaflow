@@ -11,12 +11,17 @@ require __DIR__ . '/../../src/bootstrap.php';
 use PharmaFlow\Auth;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\TemporaryCredentials;
+use PharmaFlow\Model\UserFilter;
 use PharmaFlow\Service\UserService;
 use PharmaFlow\TemporaryPasswordSession;
 use PharmaFlow\ValidationException;
 
 $user = Auth::requireRole(Role::Admin);
 $service = new UserService();
+// The user list as the admin left it (S5): rebuilt from the untrusted ?list=, so it is always the list page
+$back = UserFilter::listPathFrom($_GET['list'] ?? '');
+$list = (string) parse_url($back, PHP_URL_QUERY);
+$accountPath = static fn (int $id): string => path_with_query('/admin/user-edit.php', ['id' => $id, 'list' => $list]);
 
 $isEdit = array_key_exists('id', $_GET);
 $id = $isEdit ? parse_id($_GET['id']) : null;
@@ -46,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $credentials = $service->create($user, $values['username'], $values['role'], $wardId);
             TemporaryPasswordSession::remember($credentials);
             flash('success', 'Account created.');
-            redirect('/admin/user-edit.php?id=' . $credentials->userId);
+            redirect($accountPath($credentials->userId));
         }
         switch ($posted('action')) {
             // Edits go back to the list, naming the account (UX review #28); create and reset stay below,
@@ -57,15 +62,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $changed
                     ? flash('success', "Ward of {$account->username} changed to $wardName.")
                     : flash('info', "No change: {$account->username} is already in $wardName.");   // #29
-                redirect('/admin/users.php');
+                redirect($back);
             case 'deactivate':
                 $service->deactivate($user, $account->id);
                 flash('success', "{$account->username} deactivated.");
-                redirect('/admin/users.php');
+                redirect($back);
             case 'reactivate':
                 $service->reactivate($user, $account->id);
                 flash('success', "{$account->username} reactivated.");
-                redirect('/admin/users.php');
+                redirect($back);
             case 'reset':
                 $password = $service->resetPassword($user, $account->id);
                 TemporaryPasswordSession::remember(new TemporaryCredentials($account->id, $account->username, $password));
@@ -81,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 exit;
         }
-        redirect('/admin/user-edit.php?id=' . $account->id);
+        redirect($accountPath($account->id));
     } catch (ValidationException $e) {
         $errors = $e->errors();
     }
@@ -94,6 +99,8 @@ if ($account === null) {
         'wards'  => $service->wards($user),
         'values' => $values,
         'errors' => $errors,
+        'back'   => $back,
+        'list'   => $list,
     ]);
     exit;
 }
@@ -110,4 +117,6 @@ render('admin/user-edit', [
     'wardId'            => $values['ward_id'],
     'errors'            => $errors,
     'temporaryPassword' => $temporaryPassword,
+    'back'              => $back,
+    'list'              => $list,
 ]);

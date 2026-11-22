@@ -3,9 +3,13 @@
  * M5: the nurse's "My ward's orders" list. Also returned on its own as the polled fragment (?fragment=1).
  * Each order link has a stable id so poll.js can restore keyboard focus after a refresh.
  * @var list<\PharmaFlow\Model\OrderSummary> $orders newest first
+ * @var bool|null $filtered S6: a filter is applied, so an empty list means "no match"
  */
+$filtered ??= false;
 ?>
-<?php if ($orders === []): ?>
+<?php if ($orders === [] && $filtered): ?>
+    <p class="ward-orders__empty">No orders match.</p>
+<?php elseif ($orders === []): ?>
     <p class="ward-orders__empty">No orders in the last 7 days.</p>
     <p><a class="link-standalone" href="<?= e(url('/ward/new-order.php')) ?>">New order</a></p>
 <?php else: ?>

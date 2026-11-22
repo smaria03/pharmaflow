@@ -153,20 +153,36 @@ final class OrderRepository
     /**
      * A ward's orders, newest first (M5): every open order, plus finished ones whose last change
      * (updated_at = finish time) is at or after $finishedSince; at most $limit rows in total.
+     * @param list<OrderStatus>|null $statuses S6: only these statuses (null: all)
+     * @param bool $urgentOnly S6: only urgent orders
      * @return list<OrderSummary>
      */
-    public function forWard(int $wardId, DateTimeImmutable $finishedSince, int $limit): array
-    {
+    public function forWard(
+        int $wardId,
+        DateTimeImmutable $finishedSince,
+        int $limit,
+        ?array $statuses = null,
+        bool $urgentOnly = false,
+    ): array {
         $open = OrderStatus::open();
         $placeholders = implode(', ', array_map(static fn (int $i): string => ":open$i", array_keys($open)));
+        // S6: the filter is part of the query, so the row limit applies to matching orders only (ADR-017)
+        $only = $statuses === null ? [] : array_values($statuses);
+        $statusCondition = $only === [] ? '' : ' AND o.status IN ('
+            . implode(', ', array_map(static fn (int $i): string => ":only$i", array_keys($only))) . ')';
+        $urgentCondition = $urgentOnly ? ' AND o.is_urgent' : '';
         $stmt = $this->pdo->prepare(
             "SELECT o.id, o.created_at, o.is_urgent, o.status,
                     (SELECT count(*) FROM order_items oi WHERE oi.order_id = o.id) AS item_count
                FROM orders o
               WHERE o.ward_id = :ward AND (o.status IN ($placeholders) OR o.updated_at >= :since)
+                    $statusCondition$urgentCondition
               ORDER BY o.created_at DESC, o.id DESC
               LIMIT :limit"
         );
+        foreach ($only as $i => $status) {
+            $stmt->bindValue("only$i", $status->value);
+        }
         $stmt->bindValue('ward', $wardId, PDO::PARAM_INT);
         $stmt->bindValue('since', $finishedSince->format('Y-m-d\\TH:i:s.uP'));
         $stmt->bindValue('limit', $limit, PDO::PARAM_INT);

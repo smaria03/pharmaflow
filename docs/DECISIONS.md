@@ -186,3 +186,28 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   `e2e/mobile` (NF4 target sizes) checks every role's screens and the error states, at desktop and 360 px.
   It treats a link as standalone when it is the only text in its parent element.
 
+## ADR-017 — Catalog and user lists are searched, filtered and paged in PHP
+- **Date:** 2026-11-22 · **Status:** Accepted
+- **Context:** S4 and S5 add search, filters and pages of 10 to the catalog and the user list. The catalog's
+  order (Out of stock, Low, then alphabetical, inactive last) and the meaning of Low come from
+  `StockStatus::for()` in the model. Paging in SQL (`LIMIT/OFFSET`) would need the same rule again as a SQL
+  `CASE` expression, and the two could drift.
+- **Decision:** The service reads the whole list (already one query), keeps the rows the filter `matches()`,
+  and `Page::of()` takes one page (`Page::SIZE = 10`). Search is case-insensitive and matches any part
+  (`mb_stripos`). Search, filters and page are GET parameters. The list page redirects (303) to the canonical
+  address whenever the URL is not exactly what is shown: an invalid or out-of-range page, a default value such
+  as `status=all`, spaces around the search, or unknown parameters. The edit, stock and account pages carry the
+  list's state as `?list=`. Before saving returns there, `CatalogFilter::listPathFrom()` and
+  `UserFilter::listPathFrom()` rebuild it from the list's own parameters only, so it can never become another
+  URL (no open redirect).
+- **Consequences:** Every list request reads the whole table. That is fine for tens to hundreds of rows (NF6,
+  under 1 s). If a list ever reaches thousands of rows, move filtering and paging into SQL and keep the order
+  rule in one place, e.g. a generated column or a view. Covered by `Unit/Model/PageTest`,
+  `Unit/Model/ListFilterTest` (including crafted `list=` values), `Unit/PaginationTemplateTest`,
+  `Integration/ListPagesTest` and `e2e/lists`.
+- **Update 2026-11-22 (S6):** My ward's orders filters in SQL instead. That list already has a 50-row limit in
+  SQL, and filtering in PHP after the limit could miss matching orders. The status groups come from
+  `WardStatusFilter::statuses()` (built on `OrderStatus::open()`), so the rule is still defined once. The canonical
+  redirect ignores poll.js's `fragment` parameter: redirecting a poll would silently stop the 4-second refresh.
+  Covered by `Integration/WardOrderFiltersTest` (including the limit after filtering) and `e2e/ward-filters`.
+

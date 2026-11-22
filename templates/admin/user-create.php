@@ -4,6 +4,8 @@
  * @var list<\PharmaFlow\Model\Ward> $wards
  * @var array{username: string, role: string, ward_id: string} $values as typed
  * @var array<string, string> $errors username, role, ward_id
+ * @var string $back the user list as the admin left it (S5)
+ * @var string $list its query, carried by the form
  */
 use PharmaFlow\Model\Role;
 use PharmaFlow\Service\UserRules;
@@ -23,7 +25,7 @@ $error = static fn (string $field): string => isset($errors[$field])
         'username' => ['username', 'Username'], 'role' => ['role', 'Role'], 'ward_id' => ['ward_id', 'Ward'],
     ]]) ?>
 
-    <form method="post" action="<?= e(url('/admin/user-edit.php')) ?>" novalidate>
+    <form method="post" action="<?= e(with_query('/admin/user-edit.php', ['list' => $list])) ?>" novalidate>
         <?= csrf_field() ?>
         <div class="field">
             <label for="username">Username</label>
@@ -66,7 +68,7 @@ $error = static fn (string $field): string => isset($errors[$field])
         <p class="muted">A temporary password is created and shown once on the next page.</p>
         <div class="form-actions">
             <button type="submit" class="button">Create account</button>
-            <a class="link-standalone" href="<?= e(url('/admin/users.php')) ?>">Back to user accounts</a>
+            <a class="link-standalone" href="<?= e(url($back)) ?>">Back to user accounts</a>
         </div>
     </form>
 </section>

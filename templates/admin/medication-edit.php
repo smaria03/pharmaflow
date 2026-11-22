@@ -6,13 +6,13 @@
  * @var array{name: string, strength: string, form: string, min_stock: string, is_active: bool} $values
  * @var array<string, string> $errors name, strength, form, min_stock
  * @var string|null $changedMessage another admin saved since the form was opened (ADR-014)
+ * @var string $back the catalog as the admin left it (S4); Save returns there
+ * @var string $list its query, carried by the form and the stock link
  */
 use PharmaFlow\Model\MedicationForm;
 use PharmaFlow\Service\MedicationRules;
 
-$action = $medication === null
-    ? url('/admin/medication-edit.php')
-    : url('/admin/medication-edit.php?id=' . $medication->id);
+$action = with_query('/admin/medication-edit.php', ['id' => $medication?->id, 'list' => $list]);
 /** aria-describedby for a field: its hint (if any) and its error (if any). */
 $describedBy = static function (string $field, ?string $hint) use ($errors): string {
     $ids = trim(($hint ?? '') . (isset($errors[$field]) ? " $field-error" : ''));
@@ -92,13 +92,13 @@ $disabled = $isUsed ? 'disabled' : '';
             </div>
             <p class="muted">
                 Stock is changed only on the stock page:
-                <a href="<?= e(url('/admin/stock.php?medication_id=' . $medication->id)) ?>">record a delivery or correction</a>.
+                <a href="<?= e(with_query('/admin/stock.php', ['medication_id' => $medication->id, 'list' => $list])) ?>">record a delivery or correction</a>.
             </p>
         <?php endif; ?>
 
         <div class="form-actions">
             <button type="submit" class="button">Save</button>
-            <a class="link-standalone" href="<?= e(url('/admin/medications.php')) ?>">Back to the catalog</a>
+            <a class="link-standalone" href="<?= e(url($back)) ?>">Back to the catalog</a>
         </div>
     </form>
 </section>

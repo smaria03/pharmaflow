@@ -27,6 +27,14 @@ final class WardOrderListTemplateTest extends TestCase
         $this->assertMatchesRegularExpression('#<p[^>]*>\s*<a class="link-standalone" href="[^"]*/ward/new-order\.php">New order</a>\s*</p>#', $html);
     }
 
+    /** S6: with a filter applied, an empty list means no match, not "no orders". */
+    public function testFilteredEmptyListSaysNoOrdersMatch(): void
+    {
+        $html = partial('ward-order-list', ['orders' => [], 'filtered' => true]);
+        $this->assertStringContainsString('No orders match.', $html);
+        $this->assertStringNotContainsString('No orders in the last 7 days', $html);
+    }
+
     public function testRowShowsNumberTimeItemCountAndStatusWithAStableLinkId(): void
     {
         $created = new DateTimeImmutable('-1 hour');

@@ -23,8 +23,8 @@ php -S localhost:8000 -t public                 # open http://localhost:8000
 
 ```bash
 composer install && composer test               # PHPUnit: unit + integration (uses pharmaflow_test)
-npm install && npx playwright install chromium
-npx playwright test                             # end-to-end, app must be running on :8000
+npm install && npx playwright install chromium webkit   # WebKit = Safari engine (UX review #31)
+npx playwright test                             # end-to-end in Chromium + WebKit, app must be running on :8000
 ```
 
 ## Demo accounts (seed data only)

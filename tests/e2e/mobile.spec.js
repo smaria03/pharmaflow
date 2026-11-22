@@ -12,6 +12,7 @@ async function signIn(page, username) {
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForLoadState('load');   // tests here read styles: wait for the stylesheet (LESSONS.md)
 }
 
 /** Words in <main> rendered on more than one line. A break after a hyphen or slash is allowed. */
@@ -39,7 +40,8 @@ const SCREENS = {
   'pharm.01': ['/pharmacy/queue.php', '/pharmacy/order.php?id=1004', '/pharmacy/order.php?id=1002',
     '/pharmacy/order.php?id=1001'],
   'admin.01': ['/admin/medications.php', '/admin/medication-edit.php?id=1', '/admin/stock.php?medication_id=2',
-    '/admin/users.php', '/admin/user-edit.php?id=4', '/admin/user-edit.php'],
+    '/admin/users.php', '/admin/user-edit.php?id=4', '/admin/user-edit.php',
+    '/admin/medications.php?page=2', '/admin/medications.php?q=zzz', '/admin/users.php?role=nurse&status=active'],
 };
 
 for (const [username, paths] of Object.entries(SCREENS)) {
@@ -70,7 +72,7 @@ test('#10: on a phone the top bar takes at most three rows', async ({ page }) =>
 
 test('each account is reachable without scrolling the users table sideways', async ({ page }) => {
   await signIn(page, 'admin.01');
-  await page.goto('/admin/users.php');
+  await page.goto('/admin/users.php?q=nurse.im01');   // S5: found on any page
   const name = page.getByRole('link', { name: 'nurse.im01', exact: true });
   // only the horizontal position matters: other tests add accounts, which can push this row below the fold
   const box = await name.boundingBox();

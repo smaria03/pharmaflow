@@ -51,6 +51,7 @@ test('#28, #29: account actions go back to User accounts, except create and rese
   await page.getByRole('button', { name: 'Confirm deactivate' }).click();
   await expect(page).toHaveURL(/\/admin\/users\.php$/);
   await expect(message(page)).toHaveText(`${username} deactivated.`);
+  await page.goto(`/admin/users.php?q=${username}`);   // S5: found on any page
   await expect(page.locator('tr', { hasText: username })).toContainText('Inactive');
 
   await page.goto(accountUrl);

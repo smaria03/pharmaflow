@@ -30,8 +30,18 @@ async function addMedication(page, name, strength = '10 mg', form = 'Tablet', mi
   return `${name} ${strength} ${form.toLowerCase()}`;
 }
 
+/**
+ * Opens the catalog searched for one medication (S4), so it is found on any page.
+ * The search matches the name: the first word of a seed medication, "Testmed <digits>" for one added here.
+ */
+async function searchCatalog(page, displayName) {
+  const words = displayName.split(' ');
+  const query = words[0] === 'Testmed' ? words.slice(0, 2).join(' ') : words[0];
+  await page.goto(`/admin/medications.php?q=${encodeURIComponent(query)}`);
+}
+
 async function openStock(page, displayName) {
-  await page.goto('/admin/medications.php');
+  await searchCatalog(page, displayName);
   await page.getByRole('link', { name: `Stock for ${displayName}`, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(displayName);
 }
@@ -41,9 +51,16 @@ test('S3: catalog lists Out of stock, then Low, then the rest alphabetically, wi
   await expect(page).toHaveURL(/\/admin\/medications\.php$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catalog and stock');
 
-  const rows = await page.locator('.catalog-table tbody tr').evaluateAll((trs) => trs.map((tr) => ({
-    status: tr.dataset.status, active: tr.dataset.active === '1', name: tr.dataset.name,
-  })));
+  // every page (S4): the order runs across pages
+  const rows = [];
+  for (;;) {
+    rows.push(...await page.locator('.catalog-table tbody tr').evaluateAll((trs) => trs.map((tr) => ({
+      status: tr.dataset.status, active: tr.dataset.active === '1', name: tr.dataset.name,
+    }))));
+    const next = page.getByRole('link', { name: 'Next' });
+    if (await next.count() === 0) break;
+    await next.click();
+  }
   const active = rows.filter((r) => r.active);
   const firstInactive = rows.findIndex((r) => !r.active);
   expect(firstInactive === -1 || rows.slice(firstInactive).every((r) => !r.active)).toBe(true);
@@ -59,7 +76,8 @@ test('S3: catalog lists Out of stock, then Low, then the rest alphabetically, wi
   const warnings = active.filter((r) => r.status !== 'in_stock').length;
   await expect(page.locator('.catalog-summary'))   // plus a decorative ⚠ icon (aria-hidden)
     .toContainText(`${warnings} ${warnings === 1 ? 'medication' : 'medications'} low or out of stock`);
-  // status is text, not colour only
+  // status is text, not colour only (Ceftriaxone is on page 1; the loop above ended on the last page)
+  await page.goto('/admin/medications.php?q=Ceftriaxone');
   await expect(page.locator('.catalog-table tbody tr', { hasText: 'Ceftriaxone' }).first()).toContainText('Out of stock');
 });
 
@@ -80,7 +98,7 @@ test('M7: add a medication; a duplicate is rejected next to the field with the t
 
 test('M7: a used medication shows name, strength and form read-only; minimum level is still editable', async ({ page }) => {
   await signIn(page);
-  await page.goto('/admin/medications.php');
+  await searchCatalog(page, 'Vancomycin 1 g vial');
   await page.getByRole('link', { name: 'Edit Vancomycin 1 g vial', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit medication');
   for (const label of ['Name', 'Strength', 'Form']) {
@@ -109,6 +127,7 @@ test('M7: a deactivated medication is hidden from the nurse\'s order form', asyn
   await nurse.goto('/ward/new-order.php');
   await expect(nurse.locator('.catalog__item', { hasText: displayName })).toHaveCount(1);
 
+  await searchCatalog(page, displayName);
   await page.getByRole('link', { name: `Edit ${displayName}`, exact: true }).click();
   await page.getByLabel('Active').uncheck();
   await page.getByRole('button', { name: 'Save' }).click();
@@ -177,6 +196,7 @@ test('ADR-010: a correction is refused when stock changed after the form was ope
 test('ADR-014: an edit is refused when the medication changed after the form was opened', async ({ page, context }) => {
   await signIn(page);
   const displayName = await addMedication(page, uniqueName());   // active, minimum level 5
+  await searchCatalog(page, displayName);
   await page.getByRole('link', { name: `Edit ${displayName}`, exact: true }).click();
 
   const other = await context.newPage();   // same admin, second tab: changes the minimum meanwhile

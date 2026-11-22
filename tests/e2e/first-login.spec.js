@@ -43,7 +43,7 @@ test('M6: admin creates a nurse; the temporary password is shown once and must b
   await expect(page.locator('#temporary-password')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText(temporary);
 
-  await page.goto('/admin/users.php');
+  await page.goto(`/admin/users.php?q=${username}`);   // S5: found on any page
   const row = page.locator('.users-table tbody tr', { hasText: username });
   await expect(row).toContainText('Nurse');
   await expect(row).toContainText('Cardiology');
@@ -129,6 +129,7 @@ test('M6: reset password, deactivate and reactivate, each confirmed, end the ope
   await page.getByText('Deactivate account', { exact: true }).click();
   await page.getByRole('button', { name: 'Confirm deactivate' }).click();
   await expect(page.getByRole('status').first()).toHaveText(`${username} deactivated.`);   // back on the list (#28)
+  await page.goto(`/admin/users.php?q=${username}`);
   await expect(page.locator('.users-table tbody tr', { hasText: username })).toContainText('Inactive');
   await signIn(userPage, username, second);
   await expect(userPage.getByRole('alert')).toHaveText(GENERIC);

@@ -44,6 +44,22 @@ function url(string $path = ''): string
 }
 
 /**
+ * App path with GET parameters; null and '' values are left out, so there is never a bare "?".
+ * @param array<string, string|int|null> $query
+ */
+function path_with_query(string $path, array $query): string
+{
+    $query = array_filter($query, static fn (string|int|null $value): bool => $value !== null && $value !== '');
+    return $path . ($query === [] ? '' : '?' . http_build_query($query));
+}
+
+/** @param array<string, string|int|null> $query */
+function with_query(string $path, array $query): string
+{
+    return url(path_with_query($path, $query));
+}
+
+/**
  * A database id from request input: a positive whole number within PostgreSQL's INTEGER range
  * (1..2147483647), written as plain digits. Anything else gives null, so a huge or malformed id
  * is treated as "not found" instead of reaching the database and failing with HTTP 500.

@@ -8,7 +8,10 @@ use LogicException;
 use PDO;
 use PDOException;
 use PharmaFlow\Database;
+use PharmaFlow\Model\CatalogFilter;
+use PharmaFlow\Model\CatalogPage;
 use PharmaFlow\Model\Medication;
+use PharmaFlow\Model\Page;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\StockStatus;
 use PharmaFlow\Model\User;
@@ -47,6 +50,17 @@ final class MedicationService
         $all = $this->medications->all();   // alphabetical; usort is stable, so groups stay alphabetical
         usort($all, static fn (Medication $a, Medication $b): int => self::rank($a) <=> self::rank($b));
         return $all;
+    }
+
+    /**
+     * S4: one page of the catalog in S3 order, after search and filter; the warning count is the whole
+     * catalog's. Filtered and paged here, not in SQL, so the order and statuses come from one rule
+     * (StockStatus); fine for hundreds of rows (ADR-017).
+     */
+    public function catalogPage(User $admin, CatalogFilter $filter, int $page): CatalogPage
+    {
+        $matching = array_values(array_filter($this->catalog($admin), $filter->matches(...)));
+        return new CatalogPage(Page::of($matching, $page), $this->warningCount($admin));
     }
 
     /** S3: number of active medications that are Low or Out of stock. */

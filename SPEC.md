@@ -20,6 +20,8 @@ In scope:
   that can't be fully supplied, open any order by number (M2, S2, M3, M4)
 - Administrator: medication catalog, deliveries and stock corrections with history (M7, M8, S3)
 - Administrator: user accounts — create, edit, deactivate/reactivate, reset password (M6)
+- Administrator: search, filters and pages in the catalog and the user list (S4, S5)
+- Nurse: filters on My ward's orders (S6)
 - Lists that refresh on their own within 5 seconds of a change (M2, M5)
 
 Could have, only if all of the above is done and tested: nurse cancels an order still `submitted` (C1).
@@ -160,6 +162,8 @@ Every screen has a top bar with the PharmaFlow name, the user's ward or area, th
 ### M1 — Nurse orders from the catalog and sees availability (Must)
 As a nurse, I want to order from the medication catalog and see availability, so I know what I can get.
 - Only active medications can be added; search by name filters the list as the nurse types.
+- The catalog on New order is search-first, without pagination. If the catalog grows beyond about 100
+  medications, switch to server-side search (v2; see section 10).
 - Each line shows the medication, its stock status label and the shelf quantity, worded as "12 in pharmacy stock"
   (not "available": other wards' open orders may already need it).
 - Quantity is a whole number from 1 to 9999. The same medication can't be added twice (adding it again updates the quantity).
@@ -275,6 +279,54 @@ As an administrator, I want low and empty stock highlighted, so I reorder before
 - Catalog lists Out of stock first, then Low, then the rest alphabetically.
 - A count of Low/Out items is shown at the top of the catalog.
 
+### S4 — Catalog search, filters and pages (Should)
+As an administrator, I want to search and filter the catalog and see it a page at a time, so I find a medication
+quickly in a long list.
+- Search by medication name: case-insensitive, matches any part of the name ("amox" finds "Amoxicillin" and
+  "Amoxicillin + clavulanic acid"). Spaces at the ends are ignored; an empty search shows everything. At most 100
+  characters.
+- Filter by stock status: All, In stock, Low, Out of stock, Inactive, i.e. every status shown as a badge
+  (UX review #30). In stock, Low and Out of stock list active medications only (as the S3 count does);
+  Inactive lists every inactive medication. Search and filter combine (both must match).
+- 10 medications per page. The S3 order (Out of stock, Low, then alphabetical; inactive last) runs across pages:
+  page 2 continues where page 1 stopped.
+- The warning count ("3 medications low or out of stock") stays at the top and always counts the whole
+  catalog, whatever the search, filter or page.
+- Shared list rules (S4 and S5):
+  - Search, filters and page are in the URL (GET), so reload, Back and bookmarks show the same list.
+  - Search and filters apply with a Search button (no change of page while choosing an option, WCAG 3.2.2);
+    applying them, or clearing them, returns to page 1. A "Clear" link removes search and filters.
+  - "Showing 11–14 of 14" is shown above the list. With no results: "No medications match." (or "No accounts
+    match.") with the Clear link, and no pagination.
+  - Previous and Next keep the search and filters. On the first page Previous is shown but disabled, on the last
+    page Next is; both are disabled when there is one page.
+  - An invalid or out-of-range page (not a number, 0, negative, beyond the last page) shows the nearest valid
+    page (1 or the last), never an error. An unknown filter value counts as All.
+  - Page size is one constant for both lists.
+  - Usable at 360 px: the search and filters stack, no horizontal scrolling, words never broken.
+
+### S5 — User search, filters and pages (Should)
+As an administrator, I want to search and filter the user accounts and see them a page at a time, so I find an
+account quickly.
+- Search by username: case-insensitive, matches any part ("icu" finds "nurse.icu03"). Same trimming and length
+  limit as S4.
+- Filters: role (All, Nurse, Pharmacist, Administrator), ward (All or one ward; only nurses have a ward, so a ward
+  lists nurses only), status (All, Active, Inactive). Search and every filter combine.
+- 10 accounts per page, in the same order as now (active first, then by username), across pages.
+- The shared list rules of S4 apply.
+
+### S6 — Filters on My ward's orders (Should)
+As a nurse, I want to filter my ward's orders by status and urgency, so I find the ones I am waiting for.
+- Status: All, Open (submitted, in preparation, partially sent), Sent, Closed; plus an "Urgent only" checkbox.
+  Both combine. Cancelled orders appear under All only (C1 is not built yet).
+- Same scope as M5: own ward only; open orders plus orders finished in the last 7 days; at most 50 rows, counted
+  after the filter, so a filter never misses a matching order.
+- As S4/S5: the filter is in the URL (GET), so reload, Back and bookmarks work; a Filter button applies it; a Clear
+  link removes it; an unknown value counts as All and redirects to the canonical address; an empty result says
+  "No orders match."
+- The list keeps refreshing every 4 s (NF1) with the filter applied: a refresh never resets the filter, and an
+  order that comes to match it (e.g. it was just sent) appears without a reload.
+
 ### C1 — Cancel (Could)
 As a nurse, I want to cancel an order not yet started, so the pharmacy doesn't waste effort.
 - Only while `submitted`; asks for confirmation; status `cancelled`, event logged, no stock change; disappears from the queue.
@@ -317,6 +369,16 @@ page after a redirect, and expires after 60 s (ADR-015); a password change issue
 reset their own password here (Change password is for that); a deactivated account can be reset and stays
 inactive; accounts are listed active first, then by username. A password change is refused, and the session
 ended, when an administrator reset or deactivated the account meanwhile (ADR-013).
+Search, filters and pages for the catalog and user list (S4, S5), 22 Nov 2026: until now both lists showed
+every row on one page, with no search or filters. That was an MVP choice made by leaving them out, never written
+down, and it no longer holds: the lists grow (every e2e run adds test medications and accounts), and the
+administrator has to scroll to find one row. S4 and S5 add them, as Should requirements, with the list state in
+the URL. The nurse's catalog search on New order (M1) is unchanged.
+New order catalog (M1), 22 Nov 2026: search-first, no pagination. Pagination was considered there and rejected:
+a nurse orders several items in a row, and paging between them slows ordering, while typing a few letters finds
+any item at once. If the catalog grows beyond about 100 medications, switch to server-side search (v2).
+My ward's orders (S6), 22 Nov 2026: filters by status group and "Urgent only", applied in SQL before the 50-row
+limit (ADR-017), and kept by the 4-second refresh, which polls the page's own URL.
 Where forms go after saving (UX review #28, #29), 22 Nov 2026: an edit returns to its list with a success message
 that names what changed: Save ward, Deactivate and Reactivate → User accounts; Confirm shipment and Close order →
 Queue; Add/Edit medication → Catalog. Exceptions: Create account and Reset password stay on the account page (the

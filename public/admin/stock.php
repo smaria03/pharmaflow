@@ -9,6 +9,7 @@ declare(strict_types=1);
 require __DIR__ . '/../../src/bootstrap.php';
 
 use PharmaFlow\Auth;
+use PharmaFlow\Model\CatalogFilter;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Service\StockService;
 use PharmaFlow\ValidationException;
@@ -29,6 +30,10 @@ if ($medication === null) {
     exit;
 }
 
+// The catalog as the admin left it (S4), kept across the stock page's own redirects
+$back = CatalogFilter::listPathFrom($_GET['list'] ?? '');
+$list = (string) parse_url($back, PHP_URL_QUERY);
+
 $field = static fn (string $name): string => is_string($_POST[$name] ?? null) ? $_POST[$name] : '';
 $quantity = '';     // as typed, kept after an error
 $counted = '';
@@ -38,7 +43,7 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = $_POST['action'] ?? '';
-    $self = "/admin/stock.php?medication_id={$medication->id}";
+    $self = path_with_query('/admin/stock.php', ['medication_id' => $medication->id, 'list' => $list]);
     try {
         if ($action === 'delivery') {
             $quantity = $field('quantity');
@@ -71,4 +76,6 @@ render('admin/stock', [
     'counted'    => $counted,
     'reason'     => $reason,
     'errors'     => $errors,
+    'back'       => $back,
+    'list'       => $list,
 ]);

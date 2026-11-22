@@ -21,7 +21,7 @@ $currentNavPath = $user?->role->currentNavigationPath($requestPath);
     <link rel="stylesheet" href="<?= e(url('/assets/css/app.css')) ?>">
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to main content</a>
+<a class="skip-link" href="#main" tabindex="0">Skip to main content</a><?php /* tabindex: Safari's default Tab skips links (UX review #32) */ ?>
 
 <header class="topbar">
     <div class="topbar__inner">

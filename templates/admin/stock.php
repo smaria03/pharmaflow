@@ -8,10 +8,12 @@
  * @var string $counted counted quantity as typed ('' after a stale-stock error)
  * @var string $reason correction reason as typed
  * @var array<string, string> $errors quantity (delivery); counted, reason (correction)
+ * @var string $back the catalog as the admin left it (S4)
+ * @var string $list its query, carried by this page's form
  */
 use PharmaFlow\Service\StockRules;
 
-$action = url('/admin/stock.php?medication_id=' . $medication->id);
+$action = with_query('/admin/stock.php', ['medication_id' => $medication->id, 'list' => $list]);
 $invalid = static fn (string $field): string => isset($errors[$field])
     ? 'aria-invalid="true" aria-describedby="' . e("$field-error") . '"'
     : '';
@@ -19,7 +21,7 @@ $error = static fn (string $field): string => isset($errors[$field])
     ? '<span class="field__error" id="' . e("$field-error") . '">' . e($errors[$field]) . '</span>'
     : '';
 ?>
-<?= partial('back-link', ['path' => '/admin/medications.php', 'label' => 'Back to the catalog']) ?>
+<?= partial('back-link', ['path' => $back, 'label' => 'Back to the catalog']) ?>
 <h1><?= e($medication->displayName()) ?></h1>
 <?= partial('error-summary', [
     'errors' => $errors,

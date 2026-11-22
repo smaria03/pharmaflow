@@ -15,6 +15,7 @@ use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\OrderSummary;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\User;
+use PharmaFlow\Model\WardOrderFilter;
 use PharmaFlow\Repository\MedicationRepository;
 use PharmaFlow\Repository\OrderRepository;
 use PharmaFlow\ValidationException;
@@ -118,15 +119,22 @@ final class OrderService
     /**
      * M5: the nurse's own ward's orders, newest first: every open order plus orders that finished
      * in the last 7 days, at most 50 rows. Older orders stay reachable by URL (findForWard).
+     * S6: optionally only one status group and/or urgent orders, within the same scope.
      * @return list<OrderSummary>
      */
-    public function wardOrders(User $nurse): array
+    public function wardOrders(User $nurse, WardOrderFilter $filter = new WardOrderFilter()): array
     {
         if ($nurse->role !== Role::Nurse || $nurse->wardId === null) {
             throw new LogicException('Only nurses have a ward order list.');
         }
         $finishedSince = new DateTimeImmutable('-' . self::FINISHED_VISIBLE_DAYS . ' days');
-        return $this->orders->forWard($nurse->wardId, $finishedSince, self::WARD_LIST_LIMIT);
+        return $this->orders->forWard(
+            $nurse->wardId,
+            $finishedSince,
+            self::WARD_LIST_LIMIT,
+            $filter->status->statuses(),
+            $filter->urgentOnly,
+        );
     }
 
     /**

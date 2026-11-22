@@ -28,5 +28,20 @@ module.exports = defineConfig({
         deviceScaleFactor: 2,
       },
     },
+    // Safari's engine: native form controls render differently there (UX review #31)
+    {
+      name: 'webkit-desktop',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: 'webkit-phone-360',
+      use: {
+        ...devices['Desktop Safari'],
+        viewport: { width: 360, height: 740 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 2,
+      },
+    },
   ],
 });
