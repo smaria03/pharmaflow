@@ -59,3 +59,20 @@ test('#4: below 900 px the new-order catalog is part of the page, not a scroll b
   const scrolls = await page.locator('#catalog-list').evaluate((el) => el.scrollHeight > el.clientHeight);
   expect(scrolls).toBe(false);
 });
+
+test('#10: on a phone the top bar takes at most three rows', async ({ page }) => {
+  await signIn(page, 'nurse.im01');
+  const bar = await page.locator('.topbar').boundingBox();
+  expect(bar.height).toBeLessThanOrEqual(160);
+  await expect(page.getByRole('link', { name: 'Change password' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport();
+});
+
+test('each account is reachable without scrolling the users table sideways', async ({ page }) => {
+  await signIn(page, 'admin.01');
+  await page.goto('/admin/users.php');
+  const name = page.getByRole('link', { name: 'nurse.im01', exact: true });
+  await expect(name).toBeInViewport();
+  await name.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('nurse.im01');
+});

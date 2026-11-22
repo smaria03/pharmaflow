@@ -9,7 +9,8 @@ $username = $user?->username;
 $area = $user?->area();
 $nav = $user?->role->navigation() ?? [];
 $flashes = session_status() === PHP_SESSION_ACTIVE ? take_flashes() : [];
-$currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$currentNavPath = $user?->role->currentNavigationPath($requestPath);
 ?>
 <!doctype html>
 <html lang="en">
@@ -43,7 +44,7 @@ $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
         <nav class="nav" aria-label="Main">
             <ul class="nav__list">
                 <?php foreach ($nav as $item): ?>
-                    <?php $isCurrent = str_ends_with($currentPath, $item['path']); ?>
+                    <?php $isCurrent = $item['path'] === $currentNavPath; ?>
                     <li>
                         <a class="nav__link" href="<?= e(url($item['path'])) ?>"
                            <?= $isCurrent ? 'aria-current="page"' : '' ?>><?= e($item['label']) ?></a>

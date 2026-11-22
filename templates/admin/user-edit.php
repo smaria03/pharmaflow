@@ -13,6 +13,7 @@
 $action = url('/admin/user-edit.php?id=' . $account->id);
 ?>
 <section class="card card--narrow">
+    <?= partial('back-link', ['path' => '/admin/users.php', 'label' => 'Back to user accounts']) ?>
     <h1><?= e($account->username) ?></h1>
     <?php if (isset($errors['form'])): ?>
         <div class="flash flash--error" role="alert"><?= e($errors['form']) ?></div>
@@ -104,5 +105,4 @@ $action = url('/admin/user-edit.php?id=' . $account->id);
         <?php endif; ?>
     <?php endif; ?>
 
-    <p class="form-actions"><a href="<?= e(url('/admin/users.php')) ?>">Back to user accounts</a></p>
 </section>

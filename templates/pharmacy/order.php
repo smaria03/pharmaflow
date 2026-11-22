@@ -12,6 +12,7 @@
  * @var string $pollUrl
  */
 ?>
+<?= partial('back-link', ['path' => '/pharmacy/queue.php', 'label' => 'Back to the queue']) ?>
 <h1>Order <?= e($order->number()) ?></h1>
 
 <?php if ($changedMessage !== null): ?>
@@ -31,6 +32,9 @@
      data-poll-url="<?= e($pollUrl) ?>" data-poll-login="<?= e(url('/login.php')) ?>"><?= $bannerHtml ?></div>
 
 <section class="card">
+    <?php if ($order->status->isFinal()): ?>
+        <p class="note note--info">This order is <?= e($order->status->label()) ?>. It can no longer be changed.</p>
+    <?php endif; ?>
     <dl class="details">
         <dt>Status</dt>
         <dd><span class="badge badge--<?= e($order->status->value) ?>"><?= e($order->status->label()) ?></span></dd>
@@ -70,7 +74,6 @@
 
 <section class="card">
     <?= partial('order-timeline', ['events' => $order->events]) ?>
-    <p><a href="<?= e(url('/pharmacy/queue.php')) ?>">Back to the queue</a></p>
 </section>
 
 <script src="<?= e(url('/assets/js/poll.js')) ?>" defer></script>

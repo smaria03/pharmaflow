@@ -57,4 +57,17 @@ final class RoleTest extends TestCase
             }
         }
     }
+
+    /** UX review #14: sub-pages mark their section in the navigation as current. */
+    public function testCurrentNavigationIncludesSubPages(): void
+    {
+        $this->assertSame('/ward/orders.php', Role::Nurse->currentNavigationPath('/ward/order.php'));
+        $this->assertSame('/ward/new-order.php', Role::Nurse->currentNavigationPath('/ward/new-order.php'));
+        $this->assertSame('/pharmacy/queue.php', Role::Pharmacist->currentNavigationPath('/pharmacy/order.php'));
+        $this->assertSame('/admin/medications.php', Role::Admin->currentNavigationPath('/admin/stock.php'));
+        $this->assertSame('/admin/medications.php', Role::Admin->currentNavigationPath('/admin/medication-edit.php'));
+        $this->assertSame('/admin/users.php', Role::Admin->currentNavigationPath('/~user/pharmaflow/public/admin/user-edit.php'));
+        $this->assertNull(Role::Nurse->currentNavigationPath('/change-password.php'));
+        $this->assertNull(Role::Nurse->currentNavigationPath('/pharmacy/order.php'));
+    }
 }

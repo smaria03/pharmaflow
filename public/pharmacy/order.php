@@ -69,11 +69,11 @@ $order = $id === null ? null : (new QueueService())->findOrder($user, $id);
 
 if ($order === null) {
     http_response_code(404);
-    render('error', [
+    render('pharmacy/not-found', [
         'title'   => 'Order not found',
         'user'    => $user,
         'heading' => $id === null ? 'Order not found' : "Order #$id not found",
-        'message' => 'Check the number, or go back to the queue.',
+        'value'   => $id === null ? '' : (string) $id,
     ]);
     exit;
 }

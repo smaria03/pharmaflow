@@ -10,6 +10,8 @@ use PharmaFlow\Model\OrderStatus;
 <?php if ($entries === []): ?>
     <p class="queue__empty">No pending orders</p>
 <?php else: ?>
+    <?php $count = count($entries); ?>
+    <p class="queue__summary"><strong><?= e($count) ?> pending <?= $count === 1 ? 'order' : 'orders' ?></strong> · Urgent first, then oldest first</p>
     <ol class="queue" aria-label="Pending orders">
         <?php foreach ($entries as $entry): ?>
             <li class="queue__item<?= $entry->isUrgent ? ' queue__item--urgent' : '' ?>"

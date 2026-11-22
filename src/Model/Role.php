@@ -75,4 +75,31 @@ enum Role: string
             ],
         };
     }
+
+    /**
+     * The navigation item to mark as current for a request path, including its sub-pages, so an
+     * order detail still shows "Queue" as the current section (UX review #14). Null: none applies.
+     */
+    public function currentNavigationPath(string $requestPath): ?string
+    {
+        $sections = match ($this) {
+            self::Nurse => [
+                '/ward/orders.php' => ['/ward/orders.php', '/ward/order.php'],
+                '/ward/new-order.php' => ['/ward/new-order.php'],
+            ],
+            self::Pharmacist => ['/pharmacy/queue.php' => ['/pharmacy/queue.php', '/pharmacy/order.php']],
+            self::Admin => [
+                '/admin/medications.php' => ['/admin/medications.php', '/admin/medication-edit.php', '/admin/stock.php'],
+                '/admin/users.php' => ['/admin/users.php', '/admin/user-edit.php'],
+            ],
+        };
+        foreach ($sections as $navPath => $pages) {
+            foreach ($pages as $page) {
+                if (str_ends_with($requestPath, $page)) {
+                    return $navPath;
+                }
+            }
+        }
+        return null;
+    }
 }

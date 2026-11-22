@@ -6,11 +6,11 @@
  * @var string $version    fragment_version($detailHtml)
  */
 ?>
+<?= partial('back-link', ['path' => '/ward/orders.php', 'label' => "Back to my ward's orders"]) ?>
 <h1>Order <?= e($order->number()) ?></h1>
 
 <div id="ward-order" data-poll data-version="<?= e($version) ?>"
      data-poll-login="<?= e(url('/login.php')) ?>"><?= $detailHtml ?></div>
 
-<p><a href="<?= e(url('/ward/orders.php')) ?>">Back to my ward's orders</a></p>
 
 <script src="<?= e(url('/assets/js/poll.js')) ?>" defer></script>

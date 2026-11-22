@@ -19,6 +19,7 @@ $error = static fn (string $field): string => isset($errors[$field])
     ? '<span class="field__error" id="' . e("$field-error") . '">' . e($errors[$field]) . '</span>'
     : '';
 ?>
+<?= partial('back-link', ['path' => '/admin/medications.php', 'label' => 'Back to the catalog']) ?>
 <h1><?= e($medication->displayName()) ?></h1>
 <?= partial('error-summary', [
     'errors' => $errors,
@@ -121,5 +122,4 @@ $error = static fn (string $field): string => isset($errors[$field])
             </table>
         </div>
     <?php endif; ?>
-    <p><a href="<?= e(url('/admin/medications.php')) ?>">Back to the catalog</a></p>
 </section>

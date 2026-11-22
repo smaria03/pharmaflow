@@ -23,7 +23,7 @@
             <?php foreach ($accounts as $account): ?>
                 <tr data-user-id="<?= e($account->id) ?>" data-active="<?= $account->isActive ? '1' : '0' ?>"
                     <?= $account->isActive ? '' : 'class="users-table__inactive"' ?>>
-                    <th scope="row"><?= e($account->username) ?></th>
+                    <th scope="row"><a href="<?= e(url('/admin/user-edit.php?id=' . $account->id)) ?>"><?= e($account->username) ?></a></th>
                     <td>
                         <?= e($account->role->label()) ?>
                         <?php if ($account->wardName !== null): ?>

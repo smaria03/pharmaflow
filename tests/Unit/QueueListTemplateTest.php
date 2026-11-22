@@ -21,6 +21,16 @@ final class QueueListTemplateTest extends TestCase
     public function testEmptyQueueShowsNoPendingOrders(): void
     {
         $this->assertStringContainsString('No pending orders', $this->html([]));
+        $this->assertStringNotContainsString('queue__summary', $this->html([]));
+    }
+
+    /** UX review #16: the count and the sort rule sit inside the polled fragment, so both stay current. */
+    public function testSummaryCountsOrdersAndExplainsTheOrder(): void
+    {
+        $two = $this->html([QueueEntryTest::entry(), QueueEntryTest::entry()]);
+        $this->assertStringContainsString('2 pending orders', $two);
+        $this->assertStringContainsString('Urgent first, then oldest first', $two);
+        $this->assertStringContainsString('1 pending order</strong>', $this->html([QueueEntryTest::entry()]));
     }
 
     public function testInPreparationShowsWhoAndSince(): void

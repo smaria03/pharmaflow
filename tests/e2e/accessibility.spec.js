@@ -107,3 +107,51 @@ test('#11: the ward sees what is still pending and what happens next', async ({ 
   await expect(page.getByText('Still pending: 10 Ceftriaxone 1 g vial.')).toBeVisible();
   await expect(page.locator('.order-items__pending')).toHaveText('10');
 });
+
+test('#7, #8: catalog names are the strongest text in their row, and rows are compact on desktop', async ({ page }) => {
+  await signIn(page, 'admin.01');
+  const name = page.getByRole('rowheader', { name: 'Paracetamol 500 mg tablet' });
+  await expect(name).toHaveCSS('font-size', '16px');
+  await expect(name).toHaveCSS('color', 'rgb(31, 41, 51)');
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    const row = await page.locator('tr', { has: name }).boundingBox();
+    expect(row?.height).toBeLessThan(70);
+  }
+});
+
+test('#9: detail screens start with a back link, and stacked cards have a gap', async ({ page }) => {
+  await signIn(page, 'pharm.01');
+  await page.goto('/pharmacy/order.php?id=1001');
+  const back = await page.getByRole('link', { name: 'Back to the queue' }).boundingBox();
+  const h1 = await page.getByRole('heading', { level: 1 }).boundingBox();
+  expect(back.y).toBeLessThan(h1.y);
+  await expect(page.locator('main > .card + .card')).toHaveCSS('margin-top', '16px');
+});
+
+test('#14: sub-pages mark their section as current, with a clearly visible underline', async ({ page }) => {
+  await signIn(page, 'admin.01');
+  await page.goto('/admin/stock.php?medication_id=2');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Catalog' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'User accounts' })).not.toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Catalog' })).toHaveCSS('border-bottom-color', 'rgb(255, 255, 255)');
+  await page.goto('/admin/user-edit.php?id=4');
+  await expect(nav.getByRole('link', { name: 'User accounts' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('#15: "not found" offers the way back and another try', async ({ page }) => {
+  await signIn(page, 'pharm.01');
+  await page.goto('/pharmacy/order.php?id=99999');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order #99999 not found');
+  await expect(page.getByRole('link', { name: 'Back to the queue' })).toBeVisible();
+  await page.getByLabel('Go to order #').fill('1001');
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order #1001');
+});
+
+test('#16, #17: the queue counts and explains its order; finished orders say they are read-only', async ({ page }) => {
+  await signIn(page, 'pharm.01');
+  await expect(page.locator('.queue__summary')).toHaveText(/^\d+ pending orders? · Urgent first, then oldest first$/);
+  await page.goto('/pharmacy/order.php?id=1001');
+  await expect(page.getByText('This order is Sent. It can no longer be changed.')).toBeVisible();
+});
