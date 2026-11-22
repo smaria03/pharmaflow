@@ -54,8 +54,7 @@ for (const [username, paths] of Object.entries(SCREENS)) {
   });
 }
 
-test('#4: below 900 px the new-order catalog is part of the page, not a scroll box inside it', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) >= 900, 'desktop keeps the catalog in its own box beside the order');
+test('#4, S7: the new-order catalog is part of the page, not a scroll box inside it, at every width', async ({ page }) => {
   await signIn(page, 'nurse.im01');
   await page.goto('/ward/new-order.php');
   const scrolls = await page.locator('#catalog-list').evaluate((el) => el.scrollHeight > el.clientHeight);

@@ -118,13 +118,16 @@ final class WardOrdersTest extends DatabaseTestCase
         foreach (['3', '3'] as $quantity) {
             $order = $this->orders->findForWard($this->nurse, $id);
             $this->assertNotNull($order);
+            $shipments->startPreparing($pharmacist, $id, $order->version());   // S2: a gate
+            $order = $this->orders->findForWard($this->nurse, $id) ?? $order;
             $shipments->confirm($pharmacist, $id, [$order->items[0]->id => $quantity], $order->version());
         }
 
         $order = $this->orders->findForWard($this->nurse, $id);
         $this->assertNotNull($order);
         $this->assertSame(
-            [OrderStatus::Submitted, OrderStatus::PartiallySent, OrderStatus::PartiallySent],
+            [OrderStatus::Submitted, OrderStatus::InPreparation, OrderStatus::PartiallySent,   // one entry per shipment,
+             OrderStatus::InPreparation, OrderStatus::PartiallySent],                          // each after Start preparing
             array_map(fn (OrderEvent $e): OrderStatus => $e->status, $order->events)
         );
         $this->assertSame([10, 6, 4], [$order->items[0]->qtyOrdered, $order->items[0]->qtySent, $order->items[0]->qtyPending]);

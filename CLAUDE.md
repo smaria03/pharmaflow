@@ -45,4 +45,4 @@ CSRF token on every POST · secrets only in `config.local.php` · stock changes 
 - Target PHP 8.3 (FEUP server runs 8.3.6, verified 2026-11-18). Local PHP is 8.5: do NOT use
   features newer than 8.3 (no property hooks, asymmetric visibility, pipe operator, `array_find`).
 - UI text in English, sentence case. Status labels: Submitted, In preparation, Partially sent, Sent, Closed – not fully supplied, Cancelled.
-- Times in Europe/Lisbon (`HH:MM`).
+- Times in Europe/Lisbon, always with the day ("Today 15:00", NF8): print them with `time_tag()` (sentence form inside a sentence).

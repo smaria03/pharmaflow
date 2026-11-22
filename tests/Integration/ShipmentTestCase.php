@@ -93,6 +93,15 @@ abstract class ShipmentTestCase extends DatabaseTestCase
     }
 
     /** @return list<array{status: string, user_id: int, note: ?string}> newest last */
+    /** S2 is a gate: starts preparing the order (as pharm.01 unless given), unless it already is; returns its version. */
+    protected function prepared(int $orderId, ?User $by = null): string
+    {
+        if ($this->order($orderId)->status->canStartPreparing()) {
+            $this->service->startPreparing($by ?? $this->pharm01, $orderId, $this->version($orderId));
+        }
+        return $this->version($orderId);
+    }
+
     protected function events(int $orderId): array
     {
         $stmt = self::$pdo->prepare(

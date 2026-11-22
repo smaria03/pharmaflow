@@ -25,7 +25,7 @@ $filtered ??= false;
                     <span class="badge badge--<?= e($order->status->value) ?>"><?= e($order->status->label()) ?></span>
                 </div>
                 <p class="ward-orders__meta">
-                    Ordered <?= e(format_time($order->createdAt)) ?> · <?= e($order->itemCountLabel()) ?>
+                    Ordered <?= time_tag($order->createdAt, inSentence: true) ?> · <?= e($order->itemCountLabel()) ?>
                 </p>
             </li>
         <?php endforeach; ?>

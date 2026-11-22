@@ -51,10 +51,22 @@ enum OrderStatus: string
         return $this === self::Submitted || $this === self::PartiallySent;
     }
 
-    /** M3: a shipment can be confirmed from any open status (In preparation is a courtesy, not a gate). */
+    /** M3, S2: a shipment is confirmed only from In preparation: Start preparing first (a gate, ADR-018). */
     public function canShip(): bool
     {
-        return $this->isOpen();
+        return $this === self::InPreparation;
+    }
+
+    /** S2b: any pharmacist can stop preparing an order that is In preparation. */
+    public function canStopPreparing(): bool
+    {
+        return $this === self::InPreparation;
+    }
+
+    /** S2b: back to where the order was before Start preparing. */
+    public static function afterStopPreparing(bool $hasShipments): self
+    {
+        return $hasShipments ? self::PartiallySent : self::Submitted;
     }
 
     /** M4: the pharmacist can close any open order, with a reason. */
@@ -77,17 +89,17 @@ enum OrderStatus: string
 
     /**
      * Whether an action may move an order from this status to $next.
-     * partially_sent -> partially_sent is allowed: a further shipment that still leaves items pending.
+     * A further shipment of a partially sent order goes through In preparation again (S2 is a gate).
      */
     public function canTransitionTo(self $next): bool
     {
         return match ($next) {
             self::InPreparation => $this->canStartPreparing(),
             self::Sent          => $this->canShip(),
-            self::PartiallySent => $this->canShip(),
+            self::PartiallySent => $this->canShip() || $this->canStopPreparing(),
             self::Closed        => $this->canClose(),
             self::Cancelled     => $this->canCancel(),
-            self::Submitted     => false,
+            self::Submitted     => $this->canStopPreparing(),
         };
     }
 }

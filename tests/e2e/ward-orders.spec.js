@@ -4,7 +4,8 @@
 const { test, expect } = require('@playwright/test');
 
 const PASSWORD = 'PharmaFlow2026!';
-const TIME = String.raw`(\d{2}/\d{2} )?\d{2}:\d{2}`;
+// #33: a time inside a sentence always says the day: "today at 15:00", "yesterday at 21:40", "on 20 Nov at 09:15"
+const TIME = String.raw`(today|yesterday|on \d{1,2} [A-Z][a-z]{2}( \d{4})?) at \d{2}:\d{2}`;
 const PARACETAMOL = 'Paracetamol 500 mg tablet';
 
 async function signIn(page, username) {
@@ -84,6 +85,7 @@ test('the detail shows a partial shipment within 5 seconds without reloading', a
 
   const pharmacy = await pageAs(browser, 'pharm.01');
   await pharmacy.goto(`/pharmacy/order.php?id=${id}`);
+  await pharmacy.getByRole('button', { name: 'Start preparing' }).click();   // S2: a gate
   await pharmacy.getByLabel(`To send for ${PARACETAMOL}`, { exact: true }).fill('2');
   await pharmacy.getByRole('button', { name: 'Confirm shipment' }).click();
   await expect(pharmacy.getByRole('status').first()).toContainText('partially sent');
@@ -91,7 +93,7 @@ test('the detail shows a partial shipment within 5 seconds without reloading', a
 
   await expect(page.getByRole('row', { name: /Paracetamol 500 mg tablet\s+5\s+2\s+3/ })).toBeVisible({ timeout: 5000 });
   await expect(page.getByText('1 item still pending')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).toHaveCount(3);   // submitted, in preparation, partially sent
   expect(await page.evaluate(() => window.__notReloaded)).toBe(true);
 });
 

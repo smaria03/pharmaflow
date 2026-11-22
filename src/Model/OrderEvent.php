@@ -16,6 +16,13 @@ final class OrderEvent
         /** The close reason for a closed event; otherwise usually null. */
         public readonly ?string $note,
         public readonly DateTimeImmutable $createdAt,
+        public readonly OrderEventKind $kind = OrderEventKind::Status,
     ) {
+    }
+
+    /** The timeline's label: the status reached, or "Stopped preparing" (S2b). */
+    public function label(): string
+    {
+        return $this->kind === OrderEventKind::StopPreparing ? 'Stopped preparing' : $this->status->label();
     }
 }

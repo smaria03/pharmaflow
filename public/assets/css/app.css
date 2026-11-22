@@ -60,6 +60,8 @@
 
 /* Base */
 *, *::before, *::after { box-sizing: border-box; }
+/* hidden always hides, even where a component sets display (e.g. the S7 pager without JavaScript) */
+[hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; }
 
@@ -376,19 +378,8 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 .order-form { display: grid; gap: var(--space-4); }
 @media (min-width: 900px) { .order-form { grid-template-columns: 1fr 1fr; align-items: start; } }
 .catalog, .order-lines { list-style: none; margin: 0; padding: 0; }
-/* The catalog flows with the page on narrow screens; a box inside a scrolling page traps the finger
-   (UX review #4). Beside the order (>= 900 px) it scrolls in its own box, with edge shadows as a cue. */
-@media (min-width: 900px) {
-    .catalog {
-        max-height: 28rem;
-        overflow-y: auto;
-        background:
-            linear-gradient(var(--color-surface) 30%, transparent) top / 100% 2rem no-repeat local,
-            linear-gradient(transparent, var(--color-surface) 70%) bottom / 100% 2rem no-repeat local,
-            radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.18), transparent) top / 100% 0.75rem no-repeat scroll,
-            radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.18), transparent) bottom / 100% 0.75rem no-repeat scroll;
-    }
-}
+/* The catalog always flows with the page (UX review #4). Since S7 it shows 10 at a time, so the desktop scroll
+   box it had beside the order is gone: a scroll box plus pages hid items 6-10 of a page. */
 .catalog__item, .order-line {
     display: flex;
     flex-wrap: wrap;
@@ -398,7 +389,6 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
     padding: var(--space-3) 0;
     border-bottom: 1px solid var(--color-border);
 }
-.catalog__item[hidden] { display: none; }
 .catalog__info, .order-line__info { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .catalog__name, .order-line__name { font-weight: 600; overflow-wrap: anywhere; }
 .catalog__stock { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -447,7 +437,9 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 /* Pharmacy order detail (M3, M4, S2) */
 .order-actions { margin-bottom: var(--space-4); }
 .shipment__qty input { width: 6rem; }
-.shipment__submit { margin-top: var(--space-4); }
+.shipment__submit { margin-top: var(--space-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.shipment__hint { margin: 0; font-weight: 600; color: var(--color-text-muted); }   /* "Start preparing first" (S2), 5.9:1 */
+.order-actions { display: inline-block; margin-right: var(--space-2); }
 /* Items the shelf can't cover (UX review #5): a tinted row plus "N short" text, never colour alone */
 .shipment__row--short td { background: var(--badge-warning-bg); }
 .shipment__short { display: block; font-size: var(--font-size-small); font-weight: 600; color: var(--badge-warning-fg); white-space: nowrap; }
@@ -605,3 +597,18 @@ tbody th { font-size: var(--font-size); color: var(--color-text); }
 .pagination__link { display: inline-flex; align-items: center; min-height: var(--touch-target); font-weight: 600; }
 .pagination__link[aria-disabled="true"] { color: var(--color-text-muted); font-weight: 400; cursor: default; }
 .pagination__position { color: var(--color-text-muted); }
+/* S7: Previous/Next on the New order catalog are buttons (paging in the browser) with the links' look */
+.pagination__button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary-strong);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.pagination__button:hover, .pagination__button:focus-visible { text-decoration: underline; }
+.pagination__button[aria-disabled="true"] { color: var(--color-text-muted); font-weight: 400; text-decoration: none; cursor: default; }

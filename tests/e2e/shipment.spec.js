@@ -37,6 +37,12 @@ async function nurseOrders(browser, lines) {
   return id;
 }
 
+/** S2 is a gate: Confirm shipment only after Start preparing. */
+async function startPreparing(page) {
+  await page.getByRole('button', { name: 'Start preparing' }).click();
+  await expect(page.locator('.details .badge--in_preparation')).toHaveText('In preparation');
+}
+
 const toSend = (page, medication) => page.getByLabel(`To send for ${medication}`, { exact: true });
 const PARACETAMOL = 'Paracetamol 500 mg tablet';
 const CEFTRIAXONE = 'Ceftriaxone 1 g vial';
@@ -52,13 +58,14 @@ test('S2: start preparing; the queue shows who is preparing it', async ({ page, 
   await expect(page.getByRole('button', { name: 'Start preparing' })).toHaveCount(0);
 
   await page.goto('/pharmacy/queue.php');
-  await expect(page.locator(`[data-order-id="${id}"]`)).toContainText(/In preparation by pharm\.01 since \d{2}:\d{2}/);
+  await expect(page.locator(`[data-order-id="${id}"]`)).toContainText(/In preparation by pharm\.01 since today at \d{2}:\d{2}/);
 });
 
-test('M3: full shipment with the default quantities; the ward sees Sent at HH:MM', async ({ page, browser }) => {
+test('M3: full shipment with the default quantities; the ward sees "Sent today at HH:MM"', async ({ page, browser }) => {
   const id = await nurseOrders(browser, [[PARACETAMOL, 5]]);
   await signIn(page, 'pharm.01');
   await page.goto(`/pharmacy/order.php?id=${id}`);
+  await startPreparing(page);
   await expect(toSend(page, PARACETAMOL)).toHaveValue('5');
   await page.getByRole('button', { name: 'Confirm shipment' }).click();
 
@@ -68,7 +75,7 @@ test('M3: full shipment with the default quantities; the ward sees Sent at HH:MM
 
   const ward = await pageAs(browser, 'nurse.sur02');
   await ward.goto(`/ward/order.php?id=${id}`);
-  await expect(ward.getByText(/^Sent at \d{2}:\d{2}$/)).toBeVisible();
+  await expect(ward.getByText(/^Sent today at \d{2}:\d{2}$/)).toBeVisible();   // #33
   await ward.context().close();
 });
 
@@ -76,6 +83,7 @@ test('M4: partial shipment keeps the order in the queue; closing it shows Not su
   const id = await nurseOrders(browser, [[CEFTRIAXONE, 3], [PARACETAMOL, 5]]);   // Ceftriaxone stock is 0
   await signIn(page, 'pharm.01');
   await page.goto(`/pharmacy/order.php?id=${id}`);
+  await startPreparing(page);
   await expect(toSend(page, CEFTRIAXONE)).toHaveValue('0');
   await page.getByRole('button', { name: 'Confirm shipment' }).click();
   await expect(page.getByRole('status').first()).toHaveText(`Order #${id} partially sent: 1 item still pending.`);
@@ -107,12 +115,13 @@ test('M3: the banner says the order was updated, without touching what was typed
   const id = await nurseOrders(browser, [[PARACETAMOL, 5]]);
   await signIn(page, 'pharm.01');
   await page.goto(`/pharmacy/order.php?id=${id}`);
+  await startPreparing(page);
   await page.evaluate(() => { window.__notReloaded = true; });
   await toSend(page, PARACETAMOL).fill('3');
 
-  const other = await pageAs(browser, 'pharm.04');
+  const other = await pageAs(browser, 'pharm.04');   // S2b: a colleague stops preparing it meanwhile
   await other.goto(`/pharmacy/order.php?id=${id}`);
-  await other.getByRole('button', { name: 'Start preparing' }).click();
+  await other.getByRole('button', { name: 'Stop preparing' }).click();
   await other.context().close();
 
   await expect(page.locator('#order-banner')).toContainText('This order was updated', { timeout: 5000 });
@@ -123,7 +132,7 @@ test('M3: the banner says the order was updated, without touching what was typed
   // Submitting the stale form saves nothing and shows the fresh order.
   await page.getByRole('button', { name: 'Confirm shipment' }).click();
   await expect(page.getByRole('alert')).toHaveText(CHANGED);
-  await expect(page.locator('.details .badge--in_preparation')).toHaveText('In preparation');
+  await expect(page.locator('.details .badge--submitted')).toHaveText('Submitted');
   await expect(toSend(page, PARACETAMOL)).toHaveValue('5');
 });
 
@@ -131,6 +140,7 @@ test('M3: a quantity above the maximum is rejected by the server next to its fie
   const id = await nurseOrders(browser, [[PARACETAMOL, 5]]);
   await signIn(page, 'pharm.01');
   await page.goto(`/pharmacy/order.php?id=${id}`);
+  await startPreparing(page);
   await toSend(page, PARACETAMOL).evaluate((input) => input.removeAttribute('max'));
   await toSend(page, PARACETAMOL).fill('99');
   await page.getByRole('button', { name: 'Confirm shipment' }).click();

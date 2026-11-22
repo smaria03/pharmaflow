@@ -211,3 +211,25 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   redirect ignores poll.js's `fragment` parameter: redirecting a poll would silently stop the 4-second refresh.
   Covered by `Integration/WardOrderFiltersTest` (including the limit after filtering) and `e2e/ward-filters`.
 
+## ADR-018 — Start preparing is a gate; Stop preparing is recorded as its own event kind
+- **Date:** 2026-11-22 · **Status:** Accepted (reverses part of S2: "a courtesy, not a gate")
+- **Context:** Confirm shipment was allowed straight from Submitted, so two pharmacists could work on one order
+  without either marking it, which S2 exists to prevent. Making Start preparing a gate creates a new problem: an
+  order left In preparation by a pharmacist who is called away would block shipping. So "Stop preparing" (S2b),
+  until now out of scope, becomes necessary.
+- **Decision:**
+  - `OrderStatus::canShip()` is In preparation only. `ShipmentService::confirm()` checks it inside the locked
+    transaction, so a crafted POST is refused like a stale form. Close order stays allowed from any open status.
+  - Stop preparing (any pharmacist, with the order version) returns In preparation to Submitted, or to Partially
+    sent when something was already shipped (`OrderStatus::afterStopPreparing()`). `created_at` is unchanged, so
+    the queue place is kept.
+  - New column `order_events.kind` (`status` | `stop_preparing`, default `status`, CHECK-constrained; a
+    `stop_preparing` row can only carry `submitted` or `partially_sent`). The event stores the status the order
+    returns to, and `OrderEvent::label()` shows "Stopped preparing". The label can't be inferred from neighbouring
+    events, because a partial shipment also writes `partially_sent` after `in_preparation`.
+- **Consequences:** every shipment now needs Start preparing first, which is one more click for the pharmacist and
+  a more truthful queue. Tests that confirmed straight from Submitted now start preparing first
+  (`ShipmentTestCase::prepared()`). Covered by `Unit/Model/OrderStatusTest` (transition matrix),
+  `Unit/Model/OrderEventTest`, `Integration/PreparingTest`, `Integration/SchemaEnumTest` (kind) and
+  `e2e/preparing` (disabled button and hint, crafted POST refused, stop and start again, stale stop refused).
+

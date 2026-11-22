@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Screen 7: Order detail (pharmacy). Any order by number (M2); on open orders: Start preparing (S2),
 // Confirm shipment (M3, M4) and Close order (M4). Every action carries the order's version (SPEC
 // section 6). With ?fragment=1&known=<version> (poll.js) only the status banner is returned (M3).
+// Confirm shipment only from In preparation (S2 is a gate); Stop preparing returns an order to the queue (S2b).
 
 require __DIR__ . '/../../src/bootstrap.php';
 
@@ -34,6 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id !== null) {
         if ($action === 'start_preparing') {
             $service->startPreparing($user, $id, $version);
             flash('success', "Order #$id is in preparation.");
+            redirect("/pharmacy/order.php?id=$id");
+        }
+        if ($action === 'stop_preparing') {   // S2b
+            $service->stopPreparing($user, $id, $version);
+            flash('success', "Order #$id is no longer in preparation.");
             redirect("/pharmacy/order.php?id=$id");
         }
         if ($action === 'confirm') {

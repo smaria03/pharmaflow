@@ -110,7 +110,7 @@ $error = static fn (string $field): string => isset($errors[$field])
                 <?php foreach ($history as $movement): ?>
                     <tr>
                         <td class="stock-history__when">
-                            <?= e(format_time($movement->createdAt)) ?>
+                            <?= time_tag($movement->createdAt) ?>
                             <span class="muted"><?= e($movement->username) ?></span>
                         </td>
                         <td class="stock-history__move">

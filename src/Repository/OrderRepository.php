@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use PDO;
 use PharmaFlow\Model\Order;
 use PharmaFlow\Model\OrderEvent;
+use PharmaFlow\Model\OrderEventKind;
 use PharmaFlow\Model\OrderItem;
 use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\OrderSummary;
@@ -44,12 +45,11 @@ final class OrderRepository
         $stmt->execute(['order' => $orderId, 'medication' => $medicationId, 'qty' => $quantity]);
     }
 
-    public function addEvent(int $orderId, int $userId, OrderStatus $status, ?string $note): void
+    public function addEvent(int $orderId, int $userId, OrderStatus $status, ?string $note, OrderEventKind $kind = OrderEventKind::Status): void
     {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO order_events (order_id, user_id, status, note) VALUES (:order, :user, :status, :note)'
-        );
-        $stmt->execute(['order' => $orderId, 'user' => $userId, 'status' => $status->value, 'note' => $note]);
+        $stmt = $this->pdo->prepare('INSERT INTO order_events (order_id, user_id, status, note, kind)
+                                     VALUES (:order, :user, :status, :note, :kind)');
+        $stmt->execute(['order' => $orderId, 'user' => $userId, 'status' => $status->value, 'note' => $note, 'kind' => $kind->value]);
     }
 
     /** The order with its items and timeline, or null when the id does not exist. */
@@ -229,7 +229,7 @@ final class OrderRepository
     private function events(int $orderId): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT e.status, e.note, e.created_at, u.username
+            'SELECT e.status, e.note, e.created_at, e.kind, u.username
                FROM order_events e JOIN users u ON u.id = e.user_id
               WHERE e.order_id = :id ORDER BY e.created_at, e.id'
         );
@@ -239,6 +239,7 @@ final class OrderRepository
             username: (string) $row['username'],
             note: $row['note'] === null ? null : (string) $row['note'],
             createdAt: new DateTimeImmutable((string) $row['created_at']),
+            kind: OrderEventKind::from((string) $row['kind']),
         ), $stmt->fetchAll());
     }
 }

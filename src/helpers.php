@@ -145,19 +145,41 @@ function take_flashes(): array
 }
 
 /**
- * Formats a time for display in Europe/Lisbon (SPEC NF8):
- * "HH:MM" when it is today, otherwise "DD/MM HH:MM".
+ * A moment as people say it, in Europe/Lisbon (NF8, UX review #33): always with the day.
+ * Labels and lists: "Today 15:00", "Yesterday 21:40", "20 Nov 09:15", "20 Nov 2025 09:15" (another year).
+ * Inside a sentence ($inSentence): "today at 15:00", "yesterday at 21:40", "on 20 Nov at 09:15".
+ * $now is for tests. Use time_tag() in templates: it wraps this in <time> with the full date as a title.
  */
-function format_time(DateTimeInterface|string $time, ?DateTimeInterface $now = null): string
+function format_time(DateTimeInterface|string $time, ?DateTimeInterface $now = null, bool $inSentence = false): string
 {
     $zone = new DateTimeZone(APP_TIMEZONE);
     $moment = is_string($time) ? new DateTimeImmutable($time) : DateTimeImmutable::createFromInterface($time);
     $moment = $moment->setTimezone($zone);
     $today = DateTimeImmutable::createFromInterface($now ?? new DateTimeImmutable())->setTimezone($zone);
+    $clock = $moment->format('H:i');
 
-    return $moment->format('Y-m-d') === $today->format('Y-m-d')
-        ? $moment->format('H:i')
-        : $moment->format('d/m H:i');
+    $day = match ($moment->format('Y-m-d')) {
+        $today->format('Y-m-d')                    => 'today',
+        $today->modify('-1 day')->format('Y-m-d') => 'yesterday',
+        default                                    => null,
+    };
+    if ($day !== null) {
+        return $inSentence ? "$day at $clock" : ucfirst($day) . " $clock";
+    }
+    $date = $moment->format($moment->format('Y') === $today->format('Y') ? 'j M' : 'j M Y');
+    return $inSentence ? "on $date at $clock" : "$date $clock";
+}
+
+/**
+ * format_time() as HTML: <time datetime="ISO 8601" title="Sunday 22 November 2026, 15:00">Today 15:00</time>.
+ * Already escaped; print it as is.
+ */
+function time_tag(DateTimeInterface|string $time, bool $inSentence = false, ?DateTimeInterface $now = null): string
+{
+    $moment = (is_string($time) ? new DateTimeImmutable($time) : DateTimeImmutable::createFromInterface($time))
+        ->setTimezone(new DateTimeZone(APP_TIMEZONE));
+    return '<time datetime="' . e($moment->format('c')) . '" title="' . e($moment->format('l j F Y, H:i')) . '">'
+        . e(format_time($moment, $now, $inSentence)) . '</time>';
 }
 
 /**

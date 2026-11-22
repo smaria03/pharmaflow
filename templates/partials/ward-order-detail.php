@@ -1,6 +1,6 @@
 <?php
 /**
- * M5: order detail as the ward sees it. Sent/pending per item, "N still pending", "Sent at HH:MM",
+ * M5: order detail as the ward sees it. Sent/pending per item, "N still pending", "Sent today at 15:00" (#33),
  * "Closed – not fully supplied" with the reason in the timeline (M3, M4). Also returned on its own
  * as the polled fragment (?fragment=1); there are no forms in it, so replacing it loses nothing.
  * @var \PharmaFlow\Model\Order $order
@@ -8,8 +8,8 @@
 use PharmaFlow\Model\OrderStatus;
 
 $finishedAt = match ($order->status) {
-    OrderStatus::Sent   => 'Sent at ',
-    OrderStatus::Closed => 'Closed at ',
+    OrderStatus::Sent   => 'Sent ',     // + "today at 15:00" (#33)
+    OrderStatus::Closed => 'Closed ',
     default             => null,
 };
 ?>
@@ -19,7 +19,7 @@ $finishedAt = match ($order->status) {
         <dd>
             <span class="badge badge--<?= e($order->status->value) ?>"><?= e($order->status->label()) ?></span>
             <?php if ($finishedAt !== null): ?>
-                <span class="status-time"><?= e($finishedAt . format_time($order->updatedAt)) ?></span>
+                <span class="status-time"><?= e($finishedAt) ?><?= time_tag($order->updatedAt, inSentence: true) ?></span>
             <?php endif; ?>
         </dd>
         <?php if ($order->status->isOpen() && $order->hasShipments() && $order->pendingNote() !== null): ?>
@@ -29,7 +29,7 @@ $finishedAt = match ($order->status) {
         <dt>Ward</dt>
         <dd><?= e($order->wardName) ?></dd>
         <dt>Ordered at</dt>
-        <dd><?= e(format_time($order->createdAt)) ?></dd>
+        <dd><?= time_tag($order->createdAt) ?></dd>
         <?php if ($order->isUrgent): ?>
             <dt>Priority</dt>
             <dd>

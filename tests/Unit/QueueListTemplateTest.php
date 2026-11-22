@@ -41,7 +41,7 @@ final class QueueListTemplateTest extends TestCase
             preparedBy: 'pharm.01',
             preparingSince: $since,
         )]);
-        $this->assertStringContainsString('In preparation by pharm.01 since ' . format_time($since), $html);
+        $this->assertStringContainsString('In preparation by pharm.01 since ' . time_tag($since, inSentence: true), $html);
     }
 
     public function testUrgentEntryShowsLabelAndReason(): void

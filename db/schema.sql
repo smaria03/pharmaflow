@@ -119,10 +119,15 @@ CREATE TABLE order_events (
     status     TEXT NOT NULL
                CHECK (status IN ('submitted', 'in_preparation', 'partially_sent', 'sent', 'closed', 'cancelled')),
     note       TEXT,
+    -- what the event records: a status change, or Stop preparing (S2b, ADR-018), which returns to the status
+    -- the order had before Start preparing
+    kind       TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status', 'stop_preparing')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- closing an order requires the pharmacist's reason
     CONSTRAINT order_events_closed_reason
-        CHECK (status <> 'closed' OR (note IS NOT NULL AND length(trim(note)) > 0))
+        CHECK (status <> 'closed' OR (note IS NOT NULL AND length(trim(note)) > 0)),
+    CONSTRAINT order_events_stop_preparing_status
+        CHECK (kind <> 'stop_preparing' OR status IN ('submitted', 'partially_sent'))
 );
 CREATE INDEX order_events_order_idx ON order_events (order_id, created_at);
 CREATE INDEX order_events_time_idx  ON order_events (created_at DESC);

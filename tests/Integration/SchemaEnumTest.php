@@ -7,6 +7,7 @@ namespace PharmaFlow\Tests\Integration;
 use PharmaFlow\Database;
 use PharmaFlow\Model\MedicationForm;
 use PharmaFlow\Model\MovementType;
+use PharmaFlow\Model\OrderEventKind;
 use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\Role;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,6 +23,7 @@ final class SchemaEnumTest extends DatabaseTestCase
         yield 'users.role'           => ['users', 'role', Role::class];
         yield 'orders.status'        => ['orders', 'status', OrderStatus::class];
         yield 'order_events.status'  => ['order_events', 'status', OrderStatus::class];
+        yield 'order_events.kind'    => ['order_events', 'kind', OrderEventKind::class];
         yield 'stock_movements.type' => ['stock_movements', 'type', MovementType::class];
         yield 'medications.form'     => ['medications', 'form', MedicationForm::class];
     }

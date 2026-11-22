@@ -7,6 +7,8 @@
  * @var string $urgentReason
  * @var array<string, string> $errors
  */
+use PharmaFlow\Model\Page;
+
 $byId = [];
 foreach ($catalog as $medication) {
     $byId[$medication->id] = $medication;
@@ -30,7 +32,8 @@ foreach ($quantities as $id => $quantity) {
                 <label for="search">Search medications</label>
                 <input type="search" id="search" autocomplete="off" aria-controls="catalog-list">
             </div>
-            <ul class="catalog" id="catalog-list">
+            <p class="list-summary" id="catalog-summary" role="status" aria-live="polite" hidden></p>
+            <ul class="catalog" id="catalog-list" data-page-size="<?= e(Page::SIZE) ?>">
                 <?php foreach ($catalog as $medication): ?>
                     <?php if (!$medication->isActive) { continue; } ?>
                     <?php $name = $medication->displayName(); ?>
@@ -55,6 +58,12 @@ foreach ($quantities as $id => $quantity) {
                 <?php endforeach; ?>
             </ul>
             <p class="muted" id="catalog-empty" hidden>No medications match your search.</p>
+            <?php /* S7: pages of the catalog, shown by order-form.js; without JavaScript the whole list shows */ ?>
+            <nav class="pagination catalog-pager" aria-label="Catalog pages" hidden>
+                <button type="button" class="pagination__button" data-step="-1" aria-controls="catalog-list">← Previous</button>
+                <span class="pagination__position" id="catalog-position"></span>
+                <button type="button" class="pagination__button" data-step="1" aria-controls="catalog-list">Next →</button>
+            </nav>
             <p id="order-status" class="visually-hidden" role="status" aria-live="polite"></p>
             <a class="order-jump" id="order-jump" href="#order-heading" hidden><span id="order-jump-text">Your
                     order (0)</span><span aria-hidden="true">&nbsp;↓</span></a>

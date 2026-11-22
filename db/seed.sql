@@ -41,7 +41,7 @@ INSERT INTO orders (id, ward_id, created_by, status, is_urgent, urgent_reason, c
   (1002, 4, 7, 'partially_sent', FALSE, NULL, now() - interval '4 hours',    now() - interval '3 hours 20 minutes'),
   (1003, 3, 6, 'in_preparation', FALSE, NULL, now() - interval '3 hours',    now() - interval '2 hours 50 minutes'),
   (1004, 2, 5, 'submitted',      FALSE, NULL, now() - interval '2 hours',    now() - interval '2 hours'),
-  (1005, 5, 8, 'submitted',      FALSE, NULL, now() - interval '40 minutes', now() - interval '40 minutes'),
+  (1005, 5, 8, 'submitted',      FALSE, NULL, now() - interval '40 minutes', now() - interval '25 minutes'),
   (1006, 1, 4, 'submitted',      TRUE,  'Post-op patient, next dose due within the hour',
                                               now() - interval '10 minutes', now() - interval '10 minutes'),
   -- closed after a partial shipment (M4): the ward sees "Closed – not fully supplied" and 6 "Not supplied"
@@ -105,12 +105,17 @@ INSERT INTO order_events (order_id, user_id, status, note, created_at) VALUES
   (1003, 2, 'in_preparation', NULL, now() - interval '2 hours 50 minutes'),
   (1004, 5, 'submitted',      NULL, now() - interval '2 hours'),
   (1005, 8, 'submitted',      NULL, now() - interval '40 minutes'),
+  (1005, 3, 'in_preparation', NULL, now() - interval '30 minutes'),
   (1006, 4, 'submitted',      'Urgent', now() - interval '10 minutes'),
   (1007, 5, 'submitted',      NULL, now() - interval '1 day 4 hours'),
   (1007, 2, 'in_preparation', NULL, now() - interval '1 day 3 hours 30 minutes'),
   (1007, 2, 'partially_sent', NULL, now() - interval '1 day 3 hours'),
   (1007, 2, 'closed',         'Ceftriaxone out of stock. The surgeon switched the patient to cefazolin.',
                               now() - interval '1 day 2 hours');
+
+-- S2b: pharm.04 stopped preparing #1005 (back to Submitted, same place in the queue)
+INSERT INTO order_events (order_id, user_id, status, note, kind, created_at) VALUES
+  (1005, 3, 'submitted', NULL, 'stop_preparing', now() - interval '25 minutes');
 
 -- move sequences past the explicit ids used above
 SELECT setval('wards_id_seq',           (SELECT max(id) FROM wards));

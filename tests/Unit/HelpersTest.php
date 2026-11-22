@@ -18,23 +18,52 @@ final class HelpersTest extends TestCase
         $this->assertSame('42', e(42));
     }
 
-    public function testFormatTimeTodayShowsOnlyHoursAndMinutes(): void
+    /** #33: a time always says which day; times are Europe/Lisbon (NF8). */
+    private static function lisbon(string $local): DateTimeImmutable
     {
-        $now = new DateTimeImmutable('2026-11-12 15:00', new DateTimeZone('Europe/Lisbon'));
-        $this->assertSame('10:42', format_time('2026-11-12 10:42:13+00', $now));
+        return new DateTimeImmutable($local, new DateTimeZone('Europe/Lisbon'));
     }
 
-    public function testFormatTimeOtherDayShowsDate(): void
+    public function testFormatTimeSaysTodayYesterdayOrTheDate(): void
     {
-        $now = new DateTimeImmutable('2026-11-12 15:00', new DateTimeZone('Europe/Lisbon'));
-        $this->assertSame('11/11 23:59', format_time('2026-11-11 23:59:00+00', $now));
+        $now = self::lisbon('2026-11-22 00:05');   // just after midnight
+        $this->assertSame('Today 00:01', format_time(self::lisbon('2026-11-22 00:01'), $now));
+        $this->assertSame('Yesterday 23:59', format_time(self::lisbon('2026-11-21 23:59'), $now));
+        $this->assertSame('Yesterday 00:00', format_time(self::lisbon('2026-11-21 00:00'), $now));
+        $this->assertSame('20 Nov 23:59', format_time(self::lisbon('2026-11-20 23:59'), $now));
+        $this->assertSame('3 Jan 09:15', format_time(self::lisbon('2026-01-03 09:15'), $now));
+        $this->assertSame('31 Dec 2025 21:40', format_time(self::lisbon('2025-12-31 21:40'), $now), 'other year: with the year');
     }
 
-    public function testFormatTimeConvertsToLisbon(): void
+    public function testFormatTimeUsesLisbonDaysNotUtc(): void
     {
-        // Summer time: Lisbon is UTC+1, so 23:30 UTC on 1 July is 00:30 on 2 July in Lisbon.
-        $now = new DateTimeImmutable('2026-07-02 09:00', new DateTimeZone('Europe/Lisbon'));
-        $this->assertSame('00:30', format_time(new DateTimeImmutable('2026-07-01 23:30:00+00'), $now));
+        // Summer time: Lisbon is UTC+1, so 23:30 UTC on 1 July is 00:30 on 2 July in Lisbon: today, not yesterday.
+        $now = self::lisbon('2026-07-02 09:00');
+        $this->assertSame('Today 00:30', format_time(new DateTimeImmutable('2026-07-01 23:30:00+00'), $now));
+        $this->assertSame('Yesterday 23:29', format_time(new DateTimeImmutable('2026-07-01 22:29:00+00'), $now));
+    }
+
+    /** Inside a sentence: "Sent today at 15:00", "since yesterday at 21:40", "on 20 Nov at 09:15". */
+    public function testFormatTimeInASentence(): void
+    {
+        $now = self::lisbon('2026-11-22 15:30');
+        $this->assertSame('today at 15:00', format_time(self::lisbon('2026-11-22 15:00'), $now, inSentence: true));
+        $this->assertSame('yesterday at 21:40', format_time(self::lisbon('2026-11-21 21:40'), $now, inSentence: true));
+        $this->assertSame('on 20 Nov at 09:15', format_time(self::lisbon('2026-11-20 09:15'), $now, inSentence: true));
+        $this->assertSame('on 20 Nov 2025 at 09:15', format_time(self::lisbon('2025-11-20 09:15'), $now, inSentence: true));
+    }
+
+    public function testTimeTagCarriesTheFullDateAndTime(): void
+    {
+        $now = self::lisbon('2026-11-22 15:30');
+        $this->assertSame(
+            '<time datetime="2026-11-22T15:00:00+00:00" title="Sunday 22 November 2026, 15:00">Today 15:00</time>',
+            time_tag(new DateTimeImmutable('2026-11-22 15:00:00+00'), now: $now),
+        );
+        $this->assertSame(
+            '<time datetime="2026-07-02T00:30:00+01:00" title="Thursday 2 July 2026, 00:30">today at 00:30</time>',
+            time_tag(new DateTimeImmutable('2026-07-01 23:30:00+00'), inSentence: true, now: self::lisbon('2026-07-02 09:00')),
+        );
     }
 
     public function testCsrfValidOnlyForMatchingToken(): void

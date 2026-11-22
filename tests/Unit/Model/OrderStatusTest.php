@@ -10,11 +10,14 @@ use PHPUnit\Framework\TestCase;
 
 final class OrderStatusTest extends TestCase
 {
-    /** Allowed transitions from SPEC section 6. Everything not listed is forbidden. */
+    /**
+     * Allowed transitions from SPEC section 6. Everything not listed is forbidden. Confirm shipment only from
+     * in_preparation (S2 is a gate); Stop preparing (S2b) returns to submitted, or partially_sent after a shipment.
+     */
     private const ALLOWED = [
-        'submitted'      => ['in_preparation', 'partially_sent', 'sent', 'closed', 'cancelled'],
-        'in_preparation' => ['partially_sent', 'sent', 'closed'],
-        'partially_sent' => ['in_preparation', 'partially_sent', 'sent', 'closed'],
+        'submitted'      => ['in_preparation', 'closed', 'cancelled'],
+        'in_preparation' => ['submitted', 'partially_sent', 'sent', 'closed'],
+        'partially_sent' => ['in_preparation', 'closed'],
         'sent'           => [],
         'closed'         => [],
         'cancelled'      => [],
@@ -74,12 +77,23 @@ final class OrderStatusTest extends TestCase
         $this->assertSame([OrderStatus::Submitted, OrderStatus::PartiallySent], array_values($allowed));
     }
 
-    public function testShipAndCloseFromEveryOpenStatus(): void
+    /** S2 is a gate: Confirm shipment only after Start preparing. Close stays allowed from every open status. */
+    public function testShipOnlyInPreparationAndCloseFromEveryOpenStatus(): void
     {
+        $shippable = array_filter(OrderStatus::cases(), fn (OrderStatus $s) => $s->canShip());
+        $this->assertSame([OrderStatus::InPreparation], array_values($shippable));
         foreach (OrderStatus::cases() as $status) {
-            $this->assertSame($status->isOpen(), $status->canShip(), "canShip {$status->value}");
             $this->assertSame($status->isOpen(), $status->canClose(), "canClose {$status->value}");
         }
+    }
+
+    /** S2b: Stop preparing only from in_preparation, back to where the order was. */
+    public function testStopPreparing(): void
+    {
+        $allowed = array_filter(OrderStatus::cases(), fn (OrderStatus $s) => $s->canStopPreparing());
+        $this->assertSame([OrderStatus::InPreparation], array_values($allowed));
+        $this->assertSame(OrderStatus::Submitted, OrderStatus::afterStopPreparing(hasShipments: false));
+        $this->assertSame(OrderStatus::PartiallySent, OrderStatus::afterStopPreparing(hasShipments: true));
     }
 
     public function testCancelOnlyWhileSubmitted(): void

@@ -47,7 +47,7 @@ final class WardOrderListTemplateTest extends TestCase
         $this->assertStringContainsString('id="ward-order-1042"', $html);
         $this->assertStringContainsString('Order #1042', $html);
         $this->assertStringContainsString('/ward/order.php?id=1042', $html);
-        $this->assertStringContainsString(format_time($created), $html);
+        $this->assertStringContainsString('Ordered ' . time_tag($created, inSentence: true), $html);
         $this->assertStringContainsString('2 items', $html);
         $this->assertStringContainsString('Partially sent', $html);
         $this->assertStringNotContainsString('Urgent', $html);

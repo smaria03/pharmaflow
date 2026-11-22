@@ -16,7 +16,7 @@ In scope:
 - Sign-in, sign-out, forced password change on first sign-in, role-based access (M9, M6)
 - Nurse: create an order from the catalog with live availability, optional urgent flag (M1, S1)
 - Nurse: list and detail of own ward's orders, with per-item sent/pending and a status timeline (M5)
-- Pharmacist: prioritized queue, start preparing, confirm full or partial shipment, close an order
+- Pharmacist: prioritized queue, start and stop preparing, confirm full or partial shipment, close an order
   that can't be fully supplied, open any order by number (M2, S2, M3, M4)
 - Administrator: medication catalog, deliveries and stock corrections with history (M7, M8, S3)
 - Administrator: user accounts — create, edit, deactivate/reactivate, reset password (M6)
@@ -31,7 +31,7 @@ Could have, only if all of the above is done and tested: nurse cancels an order 
 - Controlled-substance procedures
 - Integration with patient records, prescriptions or any external system
 - Automatic ordering from suppliers; batch and expiry-date tracking
-- Confirmation that the ward physically received a shipment (the ward sees "Sent at HH:MM")
+- Confirmation that the ward physically received a shipment (the ward sees "Sent today at 15:00")
 - Email/SMS/push notifications
 - Reports, dashboards, data export
 - Emergency orders outside the system (handled by phone, as today)
@@ -40,7 +40,6 @@ Could have, only if all of the above is done and tested: nurse cancels an order 
 - Editing an order after it is submitted
 - Translations (UI is English only)
 - Stock reservation: the stock a nurse sees is shelf stock, not stock minus other wards' open orders
-- Releasing an order from In preparation ("Stop preparing")
 - Login throttling / account lockout after failed attempts (v2, see section 10)
 - Unicode normalisation of medication names (v2, see section 10)
 - Managing wards in the UI (wards come from `db/seed.sql`)
@@ -94,6 +93,9 @@ Invariants (enforced by the database where possible, otherwise by the service la
 - For each order item, the total quantity shipped never exceeds `qty_ordered`.
 - Every status change of an order inserts exactly one `order_events` row. A shipment always inserts
   one event, even when the status stays `partially_sent`, so every shipment appears on the timeline.
+- `order_events.kind` says what the event records: `status` (a status change), or `stop_preparing` (S2b), which
+  carries the status the order returns to (`submitted` or `partially_sent`) and shows as "Stopped preparing"
+  (ADR-018).
 - Every write to an order (status change or shipment) sets `orders.updated_at = now()`. It is used as
   the order's version for stale-form checks (section 6).
 - A `closed` event always has a note (the pharmacist's reason). The database enforces this.
@@ -108,18 +110,23 @@ Stock status shown everywhere: **Out of stock** when `current_stock = 0`; **Low*
 
 ```
 submitted ──start preparing──▶ in_preparation ──confirm, everything sent──▶ sent
-    │                               │
-    │                               └──confirm, something still pending──▶ partially_sent
-    │                                                                         │
-    │◀───────────────────────────── start preparing again ◀──────────────────┘
-    └──cancel (C1, nurse, only while submitted)──▶ cancelled
+    ▲                            │   ▲    │
+    └──stop preparing (S2b)──────┘   │    └──confirm, something still pending──▶ partially_sent
+                                     │                                               │
+                                     └──────────── start preparing again ◀───────────┤
+             partially_sent ◀──stop preparing (S2b), after a shipment── in_preparation
+    submitted ──cancel (C1, nurse, only while submitted)──▶ cancelled
 
 submitted / in_preparation / partially_sent ──close (pharmacist, reason required)──▶ closed
 ```
 
 - Open statuses: `submitted`, `in_preparation`, `partially_sent`. Final statuses: `sent`, `closed`, `cancelled`.
-- "Confirm shipment" is also allowed directly from `submitted` or `partially_sent` (S2 is a courtesy, not a gate).
-  Any pharmacist may confirm or close an order that is `in_preparation`, including one another pharmacist started.
+- "Confirm shipment" is allowed only from `in_preparation`: Start preparing comes first (S2 is a gate, ADR-018).
+  The server refuses a shipment from `submitted` or `partially_sent`, like any stale action.
+  Any pharmacist may confirm, stop preparing or close an order that is `in_preparation`, including one another
+  pharmacist started.
+- **Stop preparing** (S2b): from `in_preparation` back to `submitted`, or to `partially_sent` if something was
+  already shipped. The order keeps its place in the queue (`created_at` is unchanged).
 - After a confirmation: all items have `qty_pending = 0` → `sent`; otherwise → `partially_sent`.
 - A shipment must contain at least one item with quantity > 0.
 - **Close** (M4): allowed from any open status, with or without earlier shipments. No stock change.
@@ -127,7 +134,7 @@ submitted / in_preparation / partially_sent ──close (pharmacist, reason requ
 - **Queue** = orders with an open status, ordered by `is_urgent DESC, created_at ASC`.
   A partially sent order keeps its original `created_at`, so it keeps its place.
 
-Concurrency (every status-changing action: start preparing, confirm, close, cancel):
+Concurrency (every status-changing action: start preparing, stop preparing, confirm, close, cancel):
 
 - Every action form carries the order's `updated_at` as a hidden `version` field.
 - In one transaction: `SELECT … FOR UPDATE` the order row first, then (for a shipment) the medication rows
@@ -162,8 +169,8 @@ Every screen has a top bar with the PharmaFlow name, the user's ward or area, th
 ### M1 — Nurse orders from the catalog and sees availability (Must)
 As a nurse, I want to order from the medication catalog and see availability, so I know what I can get.
 - Only active medications can be added; search by name filters the list as the nurse types.
-- The catalog on New order is search-first, without pagination. If the catalog grows beyond about 100
-  medications, switch to server-side search (v2; see section 10).
+- The catalog on New order shows 10 medications at a time (S7). If the catalog grows beyond about 100
+  medications, switch to server-side search (v2).
 - Each line shows the medication, its stock status label and the shelf quantity, worded as "12 in pharmacy stock"
   (not "available": other wards' open orders may already need it).
 - Quantity is a whole number from 1 to 9999. The same medication can't be added twice (adding it again updates the quantity).
@@ -272,12 +279,35 @@ As a nurse, I want to flag an order as urgent with a reason, so critical needs a
 As a pharmacist, I want to mark an order In preparation, so no colleague prepares it twice.
 - Allowed from `submitted` or `partially_sent`. Status changes for everyone viewing the queue within 5 s.
 - The queue shows which pharmacist is preparing it ("In preparation by pharm.01 since 10:42"). The ward sees "In preparation".
-- It's a courtesy, not a lock: any pharmacist can still confirm or close the order. There is no "Stop preparing" in v1.
+- It is a gate (since 22 Nov 2026, ADR-018): Confirm shipment is allowed only while the order is In preparation.
+  Before that, the items table shows with its inputs and Confirm shipment disabled, and a visible
+  "Start preparing first" hint linked to the button (aria-describedby). Close order stays allowed from any open status.
+- Any pharmacist can confirm or close an order In preparation, also one a colleague started.
+
+### S2b — Stop preparing (Should)
+As a pharmacist, I want to stop preparing an order, so it goes back to the queue for anyone to pick up.
+- Any pharmacist can choose "Stop preparing" on an order In preparation. It returns to Submitted, or to Partially
+  sent if something was already shipped, and keeps its place in the queue.
+- The timeline shows "Stopped preparing · 10:42 · pharm.04". The queue no longer shows "In preparation by …".
+- Uses the stale-form check (section 6). Any pharmacist can then Start preparing again.
+- Not to be confused with Cancel (C1): that is the nurse withdrawing an order.
 
 ### S3 — Stock warnings (Should)
 As an administrator, I want low and empty stock highlighted, so I reorder before wards run short.
 - Catalog lists Out of stock first, then Low, then the rest alphabetically.
 - A count of Low/Out items is shown at the top of the catalog.
+
+### S7 — Pages on the New order catalog (Should)
+As a nurse, I want the catalog in pages, so a long list stays manageable while I build an order.
+- 10 medications per page (the same constant as S4/S5). The search still filters all active medications; the
+  pages apply to the results. Typing a search returns to page 1.
+- "Showing 11–13 of 13" above the list and Previous/Next below it, as in the admin lists. Previous and Next are
+  buttons; at the first and last page they are shown but unavailable (aria-disabled), so keyboard focus stays on
+  the button. "Showing …" is announced politely to screen readers.
+- Changing page never changes "Your order": added lines, quantities and the urgent fields stay, and a medication
+  already in the order stays marked ("✓ 7 in your order") on any page.
+- Done in the browser over the loaded list. Without JavaScript the whole list shows, with no pager.
+- Usable at 360 px and by keyboard only.
 
 ### S4 — Catalog search, filters and pages (Should)
 As an administrator, I want to search and filter the catalog and see it a page at a time, so I find a medication
@@ -343,7 +373,7 @@ As a nurse, I want to cancel an order not yet started, so the pharmacy doesn't w
 | NF5  | **Accessibility:** WCAG 2.1 AA contrast; every input has a label; full keyboard use with visible focus; status never conveyed by colour alone; one `h1` per page. |
 | NF6  | **Performance:** every page responds in under 1 s with the seed data. |
 | NF7  | **Hosting:** runs on the FEUP Apache server (PHP 8 + PostgreSQL) and is reachable at a public URL. |
-| NF8  | **Time:** all times shown in Europe/Lisbon, format HH:MM (today) or DD/MM HH:MM. |
+| NF8  | **Time:** all times shown in Europe/Lisbon and always with the day (UX review #33): "Today 15:00", "Yesterday 21:40", "20 Nov 09:15", or "20 Nov 2025 09:15" for another year. Inside a sentence: "Sent today at 15:00", "since yesterday at 21:40", "on 20 Nov at 09:15". Every time is a `<time datetime="…">` with the full date and time as its title. |
 | NF9  | **Errors:** unexpected errors show a friendly page and are logged server-side; no stack traces to the user. |
 
 ## 10. Decisions and known limitations
@@ -377,6 +407,15 @@ the URL. The nurse's catalog search on New order (M1) is unchanged.
 New order catalog (M1), 22 Nov 2026: search-first, no pagination. Pagination was considered there and rejected:
 a nurse orders several items in a row, and paging between them slows ordering, while typing a few letters finds
 any item at once. If the catalog grows beyond about 100 medications, switch to server-side search (v2).
+**Reversed the same day (S7):** manual testing showed the full list is long to scan on the ward terminal and at
+360 px, and paging in the browser keeps "Your order" and the search intact, so it doesn't slow ordering. The
+catalog now shows 10 at a time; the server-side search remains the v2 plan beyond about 100 medications.
+Start preparing as a gate (S2), 22 Nov 2026: **reverses** "S2 is a courtesy, not a gate". Confirming straight
+from Submitted let two pharmacists work on one order without either marking it, which is exactly what S2 exists
+to prevent. Confirm shipment now needs In preparation, enforced in OrderStatus and ShipmentService (ADR-018).
+Stop preparing (S2b), 22 Nov 2026: **reverses** "no Stop preparing in v1" (formerly out of scope). With the gate,
+an order left In preparation by a pharmacist who is called away would block shipping; any pharmacist can now
+return it to the queue. Recorded in `order_events.kind` so the timeline can say "Stopped preparing" (ADR-018).
 My ward's orders (S6), 22 Nov 2026: filters by status group and "Urgent only", applied in SQL before the 50-row
 limit (ADR-017), and kept by the 4-second refresh, which polls the page's own URL.
 Where forms go after saving (UX review #28, #29), 22 Nov 2026: an edit returns to its list with a success message
@@ -396,7 +435,8 @@ Known limitations (accepted for the MVP):
 - Two administrators editing the same account: the last save wins (no stale-form check; only the ward is
   editable and deactivate/reactivate/reset are idempotent).
 - Double submit of a new order is reduced (button disabled + redirect) but not fully prevented.
-- An order left In preparation by an absent pharmacist keeps showing their name until someone acts on it.
+- An order left In preparation by an absent pharmacist keeps showing their name until a colleague stops
+  preparing it (S2b) or acts on it otherwise.
 - Shelf stock shown to nurses can already be needed by orders ahead in the queue.
 - Stock is a PostgreSQL `INTEGER`. A delivery that would take a medication above 2,147,483,647 units fails
   with a server error (HTTP 500) and saves nothing. That takes about 21,500 maximum deliveries (99,999 each)

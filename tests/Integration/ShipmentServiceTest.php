@@ -16,7 +16,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
     /** @param array<int, string> $toSend */
     private function assertRejected(int $orderId, array $toSend, array $expectedErrors): void
     {
-        $version = $this->version($orderId);
+        $version = $this->prepared($orderId);
         $before = $this->snapshot();
         try {
             $this->service->confirm($this->pharm01, $orderId, $toSend, $version);
@@ -29,6 +29,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
 
     public function testFullShipmentUpdatesStockLedgerStatusAndTimelineInOneGo(): void
     {
+        $this->prepared(1004);
         $before = $this->order(1004);
         $order = $this->service->confirm($this->pharm01, 1004, [11 => '40', 12 => '30', 13 => '20'], $before->version());
 
@@ -68,7 +69,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
     public function testPartialShipmentKeepsItsPlaceAndTheWardSeesWhatIsPending(): void
     {
         $queueBefore = $this->queueIds();
-        $order = $this->service->confirm($this->pharm01, 1006, [15 => '40', 16 => '12'], $this->version(1006));
+        $order = $this->service->confirm($this->pharm01, 1006, [15 => '40', 16 => '12'], $this->prepared(1006));
 
         $this->assertSame(OrderStatus::PartiallySent, $order->status);
         $this->assertSame(0, $this->stock(2));
@@ -85,7 +86,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
         self::$pdo->exec("UPDATE medications SET current_stock = 5 WHERE id = 3");
         self::$pdo->exec("INSERT INTO stock_movements (medication_id, user_id, type, quantity) VALUES (3, 1, 'delivery', 5)");
 
-        $order = $this->service->confirm($this->pharm04, 1002, [4 => '5'], $this->version(1002));
+        $order = $this->service->confirm($this->pharm04, 1002, [4 => '5'], $this->prepared(1002, $this->pharm04));
 
         $this->assertSame(OrderStatus::PartiallySent, $order->status);
         $partial = array_filter($this->events(1002), fn ($e) => $e['status'] === 'partially_sent');
@@ -119,7 +120,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
 
     public function testStockLoweredAfterTheFormWasLoadedIsRejectedWithTheNewValue(): void
     {
-        $version = $this->version(1004);
+        $version = $this->prepared(1004);
         self::$pdo->exec('UPDATE medications SET current_stock = 10 WHERE id = 12');
         $before = $this->snapshot();
         try {
@@ -155,7 +156,7 @@ final class ShipmentServiceTest extends ShipmentTestCase
     public function testADeactivatedMedicationCanStillBeShipped(): void
     {
         self::$pdo->exec('UPDATE medications SET is_active = FALSE WHERE id = 12');
-        $order = $this->service->confirm($this->pharm01, 1004, [13 => '20'], $this->version(1004));
+        $order = $this->service->confirm($this->pharm01, 1004, [13 => '20'], $this->prepared(1004));
         $this->assertSame(OrderStatus::PartiallySent, $order->status);
         $this->assertSame(130, $this->stock(12));
     }

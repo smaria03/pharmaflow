@@ -4,7 +4,8 @@
 const { test, expect } = require('@playwright/test');
 
 const PASSWORD = 'PharmaFlow2026!';
-const TIME = String.raw`(\d{2}/\d{2} )?\d{2}:\d{2}`;
+// #33: a time inside a sentence always says the day: "today at 15:00", "yesterday at 21:40", "on 20 Nov at 09:15"
+const TIME = String.raw`(today|yesterday|on \d{1,2} [A-Z][a-z]{2}( \d{4})?) at \d{2}:\d{2}`;
 
 async function signIn(page, username) {
   await page.goto('/login.php');
@@ -60,6 +61,10 @@ test('queue lists open orders fairly: urgent first, then by arrival', async ({ p
 
   await expect(entry(page, 1002).locator('.badge--partially_sent')).toHaveText('Partially sent');
   await expect(entry(page, 1003)).toContainText(new RegExp(`In preparation by pharm\\.01 since ${TIME}`));
+  // #33: every time is a <time> with the full date and time as its hover title
+  const time = urgent.locator('time').first();
+  await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+  await expect(time).toHaveAttribute('title', /^[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ \d{4}, \d{2}:\d{2}$/);
 });
 
 test('a new order appears within 5 seconds without reloading; focus stays on the same row', async ({ page, browser }) => {

@@ -91,16 +91,44 @@
     return line;
   }
 
-  search.addEventListener('input', () => {
+  // S7: the catalog in pages over the loaded list. The search filters every active medication; the pages
+  // apply to the results; typing goes back to page 1. Previous/Next use aria-disabled (not disabled) at the
+  // ends, so focus stays on the button. Without JavaScript the pager stays hidden and the whole list shows.
+  const pageSize = Number(document.getElementById('catalog-list').dataset.pageSize) || 10;
+  const pagerNav = form.querySelector('.catalog-pager');
+  const pagerSummary = document.getElementById('catalog-summary');
+  const position = document.getElementById('catalog-position');
+  const [previousButton, nextButton] = pagerNav.querySelectorAll('button');
+  let page = 1;
+
+  function renderCatalog() {
     const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    catalogItems.forEach((item) => {
-      const match = item.dataset.search.includes(query);
-      item.hidden = !match;
-      if (match) visible++;
-    });
-    catalogEmpty.hidden = visible > 0;
+    const matching = catalogItems.filter((item) => item.dataset.search.includes(query));
+    const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+    page = Math.min(Math.max(1, page), pages);
+    const first = (page - 1) * pageSize;
+    catalogItems.forEach((item) => { item.hidden = true; });
+    matching.slice(first, first + pageSize).forEach((item) => { item.hidden = false; });
+    catalogEmpty.hidden = matching.length > 0;
+    pagerNav.hidden = pagerSummary.hidden = matching.length === 0;
+    const text = 'Showing ' + (first + 1) + '–' + Math.min(first + pageSize, matching.length) + ' of ' + matching.length;
+    if (matching.length > 0 && pagerSummary.textContent !== text) pagerSummary.textContent = text;   // announced politely
+    position.textContent = 'Page ' + page + ' of ' + pages;
+    previousButton.setAttribute('aria-disabled', String(page === 1));
+    nextButton.setAttribute('aria-disabled', String(page === pages));
+  }
+
+  search.addEventListener('input', () => {
+    page = 1;
+    renderCatalog();
   });
+  pagerNav.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button || button.getAttribute('aria-disabled') === 'true') return;
+    page += Number(button.dataset.step);
+    renderCatalog();
+  });
+  renderCatalog();
 
   form.addEventListener('click', (event) => {
     const addButton = event.target.closest('.catalog__add-button');

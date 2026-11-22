@@ -8,6 +8,8 @@
  * Items the shelf can't cover are marked in their row and listed above the button (UX review #5).
  */
 $formError = $errors['to_send'] ?? null;
+$canShip = $order->status->canShip();   // S2: a gate; otherwise shown disabled with "Start preparing first"
+$disabled = $canShip ? '' : 'disabled';
 $shortItems = $order->shortItems();
 $canSendSomething = array_filter($order->items, static fn ($item): bool => $item->maxToSend() > 0) !== [];
 ?>
@@ -47,7 +49,7 @@ $canSendSomething = array_filter($order->items, static fn ($item): bool => $item
                     <td class="shipment__qty">
                         <input type="number" id="<?= e($inputId) ?>" name="to_send[<?= e($item->id) ?>]"
                                value="<?= e($toSend[$item->id] ?? (string) $item->maxToSend()) ?>"
-                               min="0" max="<?= e($item->maxToSend()) ?>" step="1" inputmode="numeric"
+                               min="0" max="<?= e($item->maxToSend()) ?>" step="1" inputmode="numeric" <?= $disabled ?>
                                aria-label="To send for <?= e($item->displayName()) ?>"
                                <?= $error !== null ? 'aria-invalid="true" aria-describedby="' . e("$inputId-error") . '"' : '' ?>>
                         <?php if ($error !== null): ?>
@@ -71,5 +73,10 @@ $canSendSomething = array_filter($order->items, static fn ($item): bool => $item
             <p><?= $canSendSomething ? 'If you confirm, the order will be Partially sent.' : 'Nothing can be sent now.' ?></p>
         </div>
     <?php endif; ?>
-    <button type="submit" class="button shipment__submit">Confirm shipment</button>
+    <div class="shipment__submit">
+        <button type="submit" class="button" <?= $canShip ? '' : 'disabled aria-describedby="ship-hint"' ?>>Confirm shipment</button>
+        <?php if (!$canShip): ?>
+            <p class="shipment__hint" id="ship-hint">Start preparing first</p>
+        <?php endif; ?>
+    </div>
 </form>

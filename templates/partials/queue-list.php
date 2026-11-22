@@ -26,7 +26,7 @@ use PharmaFlow\Model\OrderStatus;
                 </div>
                 <p class="queue__meta">
                     <strong><?= e($entry->wardName) ?></strong>
-                    · Received <?= e(format_time($entry->createdAt)) ?>
+                    · Received <?= time_tag($entry->createdAt, inSentence: true) ?>
                     · <?= e($entry->itemCountLabel()) ?>
                 </p>
                 <?php if ($entry->isUrgent && $entry->urgentReason !== null): ?>
@@ -34,7 +34,7 @@ use PharmaFlow\Model\OrderStatus;
                 <?php endif; ?>
                 <?php if ($entry->status === OrderStatus::InPreparation && $entry->preparedBy !== null && $entry->preparingSince !== null): ?>
                     <p class="queue__preparing">
-                        In preparation by <?= e($entry->preparedBy) ?> since <?= e(format_time($entry->preparingSince)) ?>
+                        In preparation by <?= e($entry->preparedBy) ?> since <?= time_tag($entry->preparingSince, inSentence: true) ?>
                     </p>
                 <?php endif; ?>
             </li>

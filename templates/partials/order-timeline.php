@@ -10,7 +10,7 @@
 <ol class="timeline" aria-label="Timeline">
     <?php foreach ($events as $event): ?>
         <li class="timeline__item">
-            <span class="timeline__head"><?= e($event->status->label() . ' · ' . format_time($event->createdAt) . ' · ' . $event->username) ?></span>
+            <span class="timeline__head"><?= e($event->label()) ?> · <?= time_tag($event->createdAt) ?> · <?= e($event->username) ?></span>
             <?php if ($event->note !== null): ?>
                 <p class="timeline__note"><?= e($event->note) ?></p>
             <?php endif; ?>

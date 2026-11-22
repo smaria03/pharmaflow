@@ -69,6 +69,7 @@ test('S6: the auto-refresh keeps the filter; a shipment appears in the filtered 
   const pharmacy = await (await browser.newContext()).newPage();
   await signIn(pharmacy, 'pharm.01');
   await pharmacy.goto(`/pharmacy/order.php?id=${id}`);
+  await pharmacy.getByRole('button', { name: 'Start preparing' }).click();   // S2: a gate
   await pharmacy.getByRole('button', { name: 'Confirm shipment' }).click();
   await expect(pharmacy).toHaveURL(/\/pharmacy\/queue\.php$/);
   await pharmacy.context().close();

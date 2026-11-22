@@ -41,7 +41,7 @@
         <dt>Ward</dt>
         <dd><?= e($order->wardName) ?></dd>
         <dt>Received</dt>
-        <dd><?= e(format_time($order->createdAt)) ?></dd>
+        <dd><?= time_tag($order->createdAt) ?></dd>
         <?php if ($order->isUrgent): ?>
             <dt>Priority</dt>
             <dd>
@@ -51,17 +51,20 @@
         <?php endif; ?>
     </dl>
 
-    <?php if ($order->status->canStartPreparing()): ?>
-        <form method="post" class="order-actions" action="<?= e(url('/pharmacy/order.php?id=' . $order->id)) ?>">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="start_preparing">
-            <input type="hidden" name="version" value="<?= e($order->version()) ?>">
-            <button type="submit" class="button button--secondary">Start preparing</button>
-        </form>
-    <?php endif; ?>
+    <?php foreach (['start_preparing' => 'Start preparing', 'stop_preparing' => 'Stop preparing'] as $action => $label): ?>
+        <?php if ($action === 'start_preparing' ? $order->status->canStartPreparing() : $order->status->canStopPreparing()): ?>
+            <form method="post" class="order-actions" action="<?= e(url('/pharmacy/order.php?id=' . $order->id)) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="<?= e($action) ?>">
+                <input type="hidden" name="version" value="<?= e($order->version()) ?>">
+                <button type="submit" class="button button--secondary"><?= e($label) ?></button>
+            </form>
+        <?php endif; ?>
+    <?php endforeach; ?>
 
     <h2>Items</h2>
-    <?php if ($order->status->canShip()): ?>
+    <?php if ($order->status->isOpen()): ?>
+        <?php /* S2 is a gate: before Start preparing the table shows, but the inputs and Confirm are disabled */ ?>
         <?= partial('shipment-form', ['order' => $order, 'toSend' => $toSend, 'errors' => $errors]) ?>
     <?php else: ?>
         <?= partial('order-items', ['order' => $order, 'sentHeading' => 'Already sent']) ?>

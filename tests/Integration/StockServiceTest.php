@@ -114,8 +114,7 @@ final class StockServiceTest extends ShipmentTestCase
     public function testCorrectionIsRejectedWhenStockChangedAfterTheFormWasOpened(): void
     {
         // The admin opens the form while Amoxicillin shows 12; a pharmacist then ships 5 of order #1006.
-        $order = $this->order(1006);
-        $this->service->confirm($this->pharm01, 1006, [15 => '0', 16 => '5'], $order->version());
+        $this->service->confirm($this->pharm01, 1006, [15 => '0', 16 => '5'], $this->prepared(1006));
         $this->assertSame(7, $this->stock(2));
 
         $this->assertRejected(

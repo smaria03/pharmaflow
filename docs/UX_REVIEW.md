@@ -52,6 +52,7 @@ The focus ring is visible (5.0–5.5:1). Errors use `aria-invalid` and `aria-des
 | 30 | Catalog and stock | The stock-status filter offers All, Low, Out of stock and Inactive, but not "In stock", although "In stock" is shown as a badge. (`85`) | me | Low | Offer every badge status: All, In stock, Low, Out of stock, Inactive. "In stock" lists active medications only, like Low and Out of stock. | Fix |
 | 31 | Every form (Safari) | In Safari the "Stock status" dropdown is about 23 px tall while the search field and the Search button are 44 px, and its label sits lower. Safari ignores `min-height` and padding on a native `<select>`, and the filter row aligned its fields to the bottom. The same affects every select: user filters, account role and ward, medication form. Chromium was not affected, which is why no test caught it. (`86`, `87`, WebKit) | me | Medium | Fields, dropdowns and buttons are 44 px; dropdowns get `appearance: none` with a drawn chevron; labels in a row are top-aligned and the button is level with the fields. Tests now run in Chromium and WebKit. | Fix |
 | 32 | Every screen (Safari) | In Safari the first Tab skips "Skip to main content": by default Safari's Tab moves between form controls only, not links (unless "Press Tab to highlight each item" is on, or with Option+Tab). Found by running the existing suite in WebKit. (`88`, WebKit) | agent | Low | `tabindex="0"` on the skip link puts it in Safari's default Tab order, so it is the first stop there too. | Fix |
+| 33 | Every screen with a time | Times from today show only "15:00", so the day is implicit and confusing around midnight ("23:50", then "00:10" for an order 20 minutes later); older ones show "21/11 23:51". (`90`, `91`) | me | Medium | One function for every screen: "Today 15:00", "Yesterday 21:40", "20 Nov 09:15" (with the year when it isn't this year); inside a sentence "Sent today at 15:00". Every time is a `<time datetime>` with the full date and time as a hover title. NF8 updated. | Fix |
 
 Screenshot numbers in the Issue column refer to files in `docs/ux/before/desktop/` (or `phone/` when prefixed),
 for example `61` = `61-admin-user-edit-confirm-open.png`.
@@ -121,4 +122,21 @@ in Chromium and WebKit, at desktop and 360 px.
 - **#30:** `Unit/Model/ListFilterTest` (In stock is active only; the options match the badges), `Integration/ListPagesTest` and `e2e/lists` (the dropdown's options).
 - **#31:** `e2e/forms` measures every form row: equal heights, at least 44 px, filter labels on one top, the button level with the fields, and a checkbox level with the fields when they share a line. It failed in WebKit only, before the fix. The existing NF4 target-size test had also failed there, at 23 px.
 - **#32:** the existing `e2e/smoke` test ("first Tab focuses the skip link") failed in WebKit and now passes.
+
+### #33, and the screens changed by S2, S2b and S7
+
+| Finding | Before | After |
+|---------|--------|-------|
+| **#33** The queue: "Received 02:41" without a day; now "Received today at 02:41" (desktop) | ![before](ux/before/desktop/90-times-queue.png) | ![after](ux/after/desktop/90-times-queue.png) |
+| **#33** A closed order and its timeline: "Closed at 21/11 00:51"; now "Closed yesterday at 00:51", and "Yesterday 00:51" in the timeline (360 px) | ![before](ux/before/phone/91-times-ward-order-closed.png) | ![after](ux/after/phone/91-times-ward-order-closed.png) |
+
+New screens, after only: S2, a submitted order with Confirm shipment disabled and "Start preparing first"
+([`92`](ux/after/desktop/92-submitted-confirm-disabled.png)); S2b, "Stopped preparing" in the timeline of the
+seeded order #1005 ([`93`](ux/after/desktop/93-stopped-preparing-timeline.png)); S7, the New order catalog in
+pages ([`94`](ux/after/desktop/94-new-order-catalog-pages.png)).
+
+**How #33 is tested.** `Unit/HelpersTest` checks the text around midnight in Europe/Lisbon (00:01 today against
+23:59 yesterday, older dates, another year, and the summer case where 23:30 UTC is already today), the sentence
+form, and the `<time>` markup. `e2e/queue`, `e2e/ward-orders` and `e2e/shipment` check the wording on the real
+screens, and that queue times carry `datetime` and the full-date title.
 

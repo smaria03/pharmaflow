@@ -9,6 +9,7 @@ use PDO;
 use PharmaFlow\Database;
 use PharmaFlow\Model\MovementType;
 use PharmaFlow\Model\Order;
+use PharmaFlow\Model\OrderEventKind;
 use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\User;
@@ -53,6 +54,22 @@ final class ShipmentService
             $this->lockOrder($orderId, $version, static fn (OrderStatus $s): bool => $s->canStartPreparing());
             $this->orders->updateStatus($orderId, OrderStatus::InPreparation);
             $this->orders->addEvent($orderId, $pharmacist->id, OrderStatus::InPreparation, null);
+        });
+    }
+
+    /**
+     * S2b: stops preparing an order In preparation. It returns to Submitted, or Partially sent when something was
+     * already shipped; its queue place (created_at) is kept, and the timeline shows "Stopped preparing" (ADR-018).
+     * @throws StaleOrderException when the version differs or the order is not In preparation
+     */
+    public function stopPreparing(User $pharmacist, int $orderId, string $version): void
+    {
+        self::assertPharmacist($pharmacist);
+        $this->transaction(function () use ($pharmacist, $orderId, $version): void {
+            $order = $this->lockOrder($orderId, $version, static fn (OrderStatus $s): bool => $s->canStopPreparing());
+            $next = OrderStatus::afterStopPreparing($order->hasShipments());
+            $this->orders->updateStatus($orderId, $next);
+            $this->orders->addEvent($orderId, $pharmacist->id, $next, null, OrderEventKind::StopPreparing);
         });
     }
 
