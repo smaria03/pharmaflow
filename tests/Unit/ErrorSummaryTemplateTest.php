@@ -19,8 +19,8 @@ final class ErrorSummaryTemplateTest extends TestCase
         $this->assertStringContainsString('tabindex="-1"', $html);
         $this->assertStringContainsString('autofocus', $html);
         $this->assertStringContainsString('Please correct the errors below.', $html);
-        $this->assertStringContainsString('<a href="#close-reason">Reason for closing: Enter a reason of 5 to 200 characters</a>', $html);
-        $this->assertStringContainsString('<a href="#to-send-11">To send for Paracetamol: Enter a whole number from 0 to 40</a>', $html);
+        $this->assertStringContainsString('<a class="link-standalone" href="#close-reason">Reason for closing: Enter a reason of 5 to 200 characters</a>', $html);
+        $this->assertStringContainsString('<a class="link-standalone" href="#to-send-11">To send for Paracetamol: Enter a whole number from 0 to 40</a>', $html);
     }
 
     public function testErrorWithoutAKnownFieldIsListedWithoutALink(): void

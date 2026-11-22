@@ -14,7 +14,7 @@ $message ??= 'Please correct the errors below.';
         <ul>
             <?php foreach ($errors as $key => $error): ?>
                 <?php if (isset($fields[$key])): ?>
-                    <li><a href="#<?= e($fields[$key][0]) ?>"><?= e($fields[$key][1] . ': ' . $error) ?></a></li>
+                    <li><a class="link-standalone" href="#<?= e($fields[$key][0]) ?>"><?= e($fields[$key][1] . ': ' . $error) ?></a></li>
                 <?php else: ?>
                     <li><?= e($error) ?></li>
                 <?php endif; ?>

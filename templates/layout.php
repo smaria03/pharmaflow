@@ -32,7 +32,7 @@ $currentNavPath = $user?->role->currentNavigationPath($requestPath);
                     <span class="topbar__area"><?= e($area) ?></span>
                 <?php endif; ?>
                 <span class="topbar__username"><?= e($username) ?></span>
-                <a class="topbar__link" href="<?= e(url('/change-password.php')) ?>">Change password</a>
+                <a class="topbar__link link-standalone" href="<?= e(url('/change-password.php')) ?>">Change password</a>
                 <form method="post" action="<?= e(url('/logout.php')) ?>" class="topbar__signout">
                     <?= csrf_field() ?>
                     <button type="submit" class="button button--on-dark">Sign out</button>

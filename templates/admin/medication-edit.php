@@ -98,7 +98,7 @@ $disabled = $isUsed ? 'disabled' : '';
 
         <div class="form-actions">
             <button type="submit" class="button">Save</button>
-            <a href="<?= e(url('/admin/medications.php')) ?>">Back to the catalog</a>
+            <a class="link-standalone" href="<?= e(url('/admin/medications.php')) ?>">Back to the catalog</a>
         </div>
     </form>
 </section>

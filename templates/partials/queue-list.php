@@ -17,7 +17,7 @@ use PharmaFlow\Model\OrderStatus;
             <li class="queue__item<?= $entry->isUrgent ? ' queue__item--urgent' : '' ?>"
                 data-order-id="<?= e($entry->id) ?>">
                 <div class="queue__head">
-                    <a class="queue__link" id="queue-order-<?= e($entry->id) ?>"
+                    <a class="queue__link link-standalone" id="queue-order-<?= e($entry->id) ?>"
                        href="<?= e(url('/pharmacy/order.php?id=' . $entry->id)) ?>">Order <?= e($entry->number()) ?></a>
                     <?php if ($entry->isUrgent): ?>
                         <span class="badge badge--urgent"><span aria-hidden="true">⚠</span> Urgent</span>

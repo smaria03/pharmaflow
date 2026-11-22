@@ -47,13 +47,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id !== null) {
             flash('success', $order->status === OrderStatus::Sent
                 ? "Order #$id sent."
                 : "Order #$id partially sent: {$order->pendingNote()}.");
-            redirect("/pharmacy/order.php?id=$id");
+            redirect('/pharmacy/queue.php');   // done with this order for now (UX review #28)
         }
         if ($action === 'close') {
             $reason = is_string($_POST['reason'] ?? null) ? $_POST['reason'] : '';
             $service->close($user, $id, $reason, $version);
             flash('success', "Order #$id closed.");
-            redirect("/pharmacy/order.php?id=$id");
+            redirect('/pharmacy/queue.php');   // UX review #28
         }
     } catch (ValidationException $e) {
         $errors = $e->errors();

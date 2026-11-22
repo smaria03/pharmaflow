@@ -1,6 +1,6 @@
 # UX/UI review
 
-Date: 2026-11-22. The review below is the baseline. The 17 rows marked **Fix** were fixed in three batches.
+Date: 2026-11-22. The review below is the baseline. The 17 rows marked **Fix** among #1–#23 were fixed in three batches, and #24–#29 in a fourth.
 [Before and after](#before-and-after) at the end shows the result.
 
 **Method.** Every screen of all three roles was captured with Playwright at desktop (1280 × 800) and phone
@@ -43,6 +43,12 @@ The focus ring is visible (5.0–5.5:1). Errors use `aria-invalid` and `aria-des
 | 21 | Stock, detail cards | The last element's bottom margin adds to the card padding, so cards have more space at the bottom than the top (the "Current stock" card). (`53`) | agent | Low | Add `.card > :last-child { margin-bottom: 0; }`. | Won’t fix: a few pixels, cosmetic only |
 | 22 | Update banner (pharmacy order) | The "Reload" link (`#0f766c` on the info blue `#dbeafe`) is exactly 4.50:1. It passes AA, but any change to either colour will fail it. (`37`) | agent | Low | Inside `.flash`, make links use the flash text colour (`#1e3a8a`, 9:1) with an underline. | Fix |
 | 23 | CSS (all forms) | `.field--checkbox` is defined twice in `app.css`, with different box sizes (1.25 rem in "New order form", 1.5 rem in "Admin catalog"). The checkbox size depends on rule order. | agent | Low | Keep one definition in `/* Forms */`. | Fix |
+| 24 | Every form | When a field has focus, its focus ring covers the bottom of the label or hint above it: "Stock below this level shows as Low" on Edit medication is cut off. The ring is 3 px plus a 2 px offset, so it reaches 5 px outside the field, but the gap to the label or hint is 4 px. An error message below a field sits at the same 4 px. (`80`, `phone/80`) | me | Medium | Keep the ring (NF5). Make the gap between label, hint, field and error at least 8 px everywhere, on every form at both widths. | Fix |
+| 25 | All screens | Standalone links are underlined like links in body text: back links, order numbers in the queue and ward lists, usernames, Stock/Edit in the catalog, "Back to the catalog" next to Save, "Go to my start page", error-summary entries. (`81`, `82`) | me | Low | Standalone links: no underline at rest, keep the link colour, underline on hover and keyboard focus. Links inside a sentence keep the underline (WCAG 1.4.1). Mark every standalone link explicitly, and add a test that finds unmarked ones. | Fix |
+| 26 | Top bar (all signed-in screens) | "Change password" is underlined; the other top-bar items (brand, navigation) aren't. (`83`) | me | Low | Same rule as #25: no underline at rest, underline on hover and focus. | Fix |
+| 27 | Top bar navigation | The current section is marked by a white underline bar. A rounded "pill" in a lighter shade of the bar, with bold white text, would read more clearly, with a fainter hover on the other tabs. (`83`; options in [`docs/ux/options/`](ux/options/)) | me | Low | Choose one of options A, B or C (screenshots at desktop and 360 px). Keep `aria-current="page"` and bold text, so the colour is never the only cue; white text on the pill must be at least 4.5:1. | Fix: folder tabs, variation 1 chosen ([`27-tabs-1-filled-*`](ux/options/)) after rejecting pills A–C; variation 2 also kept for the record |
+| 28 | Manage account (user-edit) | After "Save ward", "Deactivate" or "Reactivate", the admin stays on the account page. They expect to go back to User accounts with a success message, as Edit medication does (back to the catalog). Create account and Reset password must stay, because the temporary password is shown there once. (`84`) | me | Medium | Redirect those three actions to User accounts, with a flash message that names the account. Check every other form against the same rule; see the plan for the list. | Fix |
+| 29 | Manage account | "Save ward" with the ward unchanged says "Ward changed." Nothing changed, and the nurse is correctly not signed out, but the message says otherwise. (`84`: the same ward was saved) | agent | Low | Say "No change: nurse.im01 is already in Internal Medicine." as an info message. The service reports whether the ward changed. | Fix |
 
 Screenshot numbers in the Issue column refer to files in `docs/ux/before/desktop/` (or `phone/` when prefixed),
 for example `61` = `61-admin-user-edit-confirm-open.png`.
@@ -76,3 +82,22 @@ mid-word" check measures every word in `<main>` on each role's screens. It catch
 buttons and form controls, and for text links follows WCAG 2.2 SC 2.5.8: at least 24 px, or inline in a sentence
 (ADR-016). Standalone links (table usernames, error-summary entries, "Go to my start page") were raised to 24 px. A
 test now checks both rules on every role's screens and in the error states.
+
+### #24–#29
+
+| Finding | Before | After |
+|---------|--------|-------|
+| **#24** The focus ring covered the hint above the field; now 8 px clear (Edit medication, 360 px) | ![before](ux/before/phone/80-focus-ring-overlaps-hint.png) | ![after](ux/after/phone/80-focus-ring-overlaps-hint.png) |
+| **#25, #26, #27** Standalone links and "Change password" were underlined; the current section had a white bar. Now links are underlined only on hover and focus, and the navigation is folder tabs (Catalog, desktop) | ![before](ux/before/desktop/81-catalog-standalone-links.png) | ![after](ux/after/desktop/81-catalog-standalone-links.png) |
+| **#28, #29** Save ward stayed on the account page and said "Ward changed." although nothing changed. Now it returns to User accounts with "No change: nurse.im01 is already in Internal Medicine." (desktop) | ![before](ux/before/desktop/84-save-ward-stays-on-account.png) | ![after](ux/after/desktop/84-save-ward-stays-on-account.png) |
+
+**How #24–#29 are tested.**
+- `e2e/accessibility`:
+  - **#24:** focuses every field on the main forms, error states included, and fails if the ring overlaps a label, hint or error.
+  - **#25, #26:** classifies every link on each role's screens. Inside a sentence it must stay underlined; standalone it must carry `.link-standalone`, with no underline at rest and one on hover and keyboard focus.
+  - **#27:** the current tab is the page colour, bold and `aria-current`, touches the page, and has a dark focus ring; every tab colour meets 4.5:1, measured from the rendered colours.
+- `e2e/after-save` (#28, #29): the destination and message for every account and order action.
+- `Integration/UserAccountActionsTest` (#29): saving the same ward reports "no change".
+
+The rule for where forms go is recorded in SPEC section 10.
+

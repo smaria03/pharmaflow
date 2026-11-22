@@ -6,4 +6,4 @@
  * @var string $label e.g. "Back to the queue"
  */
 ?>
-<p class="back-link"><a href="<?= e(url($path)) ?>"><?= e($label) ?></a></p>
+<p class="back-link"><a class="link-standalone" href="<?= e(url($path)) ?>"><?= e($label) ?></a></p>

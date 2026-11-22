@@ -62,7 +62,8 @@ test('M3: full shipment with the default quantities; the ward sees Sent at HH:MM
   await expect(toSend(page, PARACETAMOL)).toHaveValue('5');
   await page.getByRole('button', { name: 'Confirm shipment' }).click();
 
-  await expect(page.getByRole('status').first()).toHaveText(`Order #${id} sent.`);
+  await expect(page.getByRole('status').first()).toHaveText(`Order #${id} sent.`);   // on the queue (#28)
+  await page.goto(`/pharmacy/order.php?id=${id}`);
   await expect(page.getByRole('button', { name: 'Confirm shipment' })).toHaveCount(0);   // read-only now
 
   const ward = await pageAs(browser, 'nurse.sur02');

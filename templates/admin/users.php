@@ -23,7 +23,7 @@
             <?php foreach ($accounts as $account): ?>
                 <tr data-user-id="<?= e($account->id) ?>" data-active="<?= $account->isActive ? '1' : '0' ?>"
                     <?= $account->isActive ? '' : 'class="users-table__inactive"' ?>>
-                    <th scope="row"><a href="<?= e(url('/admin/user-edit.php?id=' . $account->id)) ?>"><?= e($account->username) ?></a></th>
+                    <th scope="row"><a class="link-standalone" href="<?= e(url('/admin/user-edit.php?id=' . $account->id)) ?>"><?= e($account->username) ?></a></th>
                     <td>
                         <?= e($account->role->label()) ?>
                         <?php if ($account->wardName !== null): ?>
@@ -41,7 +41,7 @@
                         <?php endif; ?>
                     </td>
                     <td class="users-table__actions">
-                        <a href="<?= e(url('/admin/user-edit.php?id=' . $account->id)) ?>"
+                        <a class="link-standalone" href="<?= e(url('/admin/user-edit.php?id=' . $account->id)) ?>"
                            aria-label="Edit <?= e($account->username) ?>">Edit</a>
                     </td>
                 </tr>

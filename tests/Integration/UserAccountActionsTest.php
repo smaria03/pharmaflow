@@ -139,7 +139,7 @@ final class UserAccountActionsTest extends DatabaseTestCase
     public function testWardChangeEndsTheSessionAndShowsTheNewWardsOrders(): void
     {
         $this->signIn(4);   // nurse.im01, Internal Medicine: orders 1001 and 1006
-        $this->service->changeWard($this->admin, 4, 2);
+        $this->assertTrue($this->service->changeWard($this->admin, 4, 2), 'reports that the ward changed');
 
         $this->assertNull(Auth::currentUser(true, self::T0 + 1), 'session ended at once');
         $moved = $this->user(4);
@@ -152,9 +152,10 @@ final class UserAccountActionsTest extends DatabaseTestCase
         $this->assertSame([1, 1], array_map('intval', $wards), 'existing orders keep their original ward');
     }
 
+    /** UX review #29: saving the same ward reports "no change", so the page doesn't say "Ward changed". */
     public function testSameWardChangesNothing(): void
     {
-        $this->service->changeWard($this->admin, 4, 1);
+        $this->assertFalse($this->service->changeWard($this->admin, 4, 1));
         $this->assertSame(1, $this->user(4)->sessionVersion);
     }
 

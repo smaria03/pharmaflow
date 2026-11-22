@@ -128,13 +128,14 @@ test('M6: reset password, deactivate and reactivate, each confirmed, end the ope
   await page.goto(editUrl);
   await page.getByText('Deactivate account', { exact: true }).click();
   await page.getByRole('button', { name: 'Confirm deactivate' }).click();
-  await expect(page.getByRole('status').first()).toHaveText('Account deactivated.');
-  await expect(page.locator('.account-details')).toContainText('Inactive');
+  await expect(page.getByRole('status').first()).toHaveText(`${username} deactivated.`);   // back on the list (#28)
+  await expect(page.locator('.users-table tbody tr', { hasText: username })).toContainText('Inactive');
   await signIn(userPage, username, second);
   await expect(userPage.getByRole('alert')).toHaveText(GENERIC);
 
+  await page.goto(editUrl);
   await page.getByRole('button', { name: 'Reactivate account' }).click();
-  await expect(page.getByRole('status').first()).toHaveText('Account reactivated.');
+  await expect(page.getByRole('status').first()).toHaveText(`${username} reactivated.`);
   await signIn(userPage, username, second);
   await expect(userPage).toHaveURL(/\/change-password\.php$/);
   await userContext.close();
@@ -156,7 +157,7 @@ test('M6: a ward change signs the nurse out; afterwards they see the new ward', 
 
   await page.getByLabel('Ward').selectOption({ label: 'Surgery' });
   await page.getByRole('button', { name: 'Save ward' }).click();
-  await expect(page.getByRole('status').first()).toHaveText('Ward changed.');
+  await expect(page.getByRole('status').first()).toHaveText(`Ward of ${username} changed to Surgery.`);
 
   await nurse.reload();
   await expect(nurse).toHaveURL(/\/login\.php$/);

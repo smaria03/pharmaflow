@@ -49,18 +49,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('/admin/user-edit.php?id=' . $credentials->userId);
         }
         switch ($posted('action')) {
+            // Edits go back to the list, naming the account (UX review #28); create and reset stay below,
+            // because the temporary password is shown on this page once.
             case 'ward':
-                $service->changeWard($user, $account->id, $wardId);
-                flash('success', 'Ward changed.');
-                break;
+                $changed = $service->changeWard($user, $account->id, $wardId);
+                $wardName = $service->find($user, $account->id)?->wardName ?? '';
+                $changed
+                    ? flash('success', "Ward of {$account->username} changed to $wardName.")
+                    : flash('info', "No change: {$account->username} is already in $wardName.");   // #29
+                redirect('/admin/users.php');
             case 'deactivate':
                 $service->deactivate($user, $account->id);
-                flash('success', 'Account deactivated.');
-                break;
+                flash('success', "{$account->username} deactivated.");
+                redirect('/admin/users.php');
             case 'reactivate':
                 $service->reactivate($user, $account->id);
-                flash('success', 'Account reactivated.');
-                break;
+                flash('success', "{$account->username} reactivated.");
+                redirect('/admin/users.php');
             case 'reset':
                 $password = $service->resetPassword($user, $account->id);
                 TemporaryPasswordSession::remember(new TemporaryCredentials($account->id, $account->username, $password));

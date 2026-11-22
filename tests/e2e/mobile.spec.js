@@ -72,7 +72,10 @@ test('each account is reachable without scrolling the users table sideways', asy
   await signIn(page, 'admin.01');
   await page.goto('/admin/users.php');
   const name = page.getByRole('link', { name: 'nurse.im01', exact: true });
-  await expect(name).toBeInViewport();
+  // only the horizontal position matters: other tests add accounts, which can push this row below the fold
+  const box = await name.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
   await name.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('nurse.im01');
 });

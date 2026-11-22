@@ -317,6 +317,12 @@ page after a redirect, and expires after 60 s (ADR-015); a password change issue
 reset their own password here (Change password is for that); a deactivated account can be reset and stays
 inactive; accounts are listed active first, then by username. A password change is refused, and the session
 ended, when an administrator reset or deactivated the account meanwhile (ADR-013).
+Where forms go after saving (UX review #28, #29), 22 Nov 2026: an edit returns to its list with a success message
+that names what changed: Save ward, Deactivate and Reactivate → User accounts; Confirm shipment and Close order →
+Queue; Add/Edit medication → Catalog. Exceptions: Create account and Reset password stay on the account page (the
+temporary password is shown there once); Record delivery/correction and Start preparing stay, because the user
+carries on with the same item; New order opens the order (M1). Saving the ward unchanged says "No change: … is
+already in …" and signs no one out.
 21 Nov 2026: a medication edit is refused when another administrator saved it meanwhile (ADR-014); names
 and strengths are cleaned of Unicode whitespace and invisible characters (M7). The closed status, the order
 version check and `session_version` are recorded as ADR-011, ADR-012 and ADR-013.

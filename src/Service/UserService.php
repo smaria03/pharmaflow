@@ -95,12 +95,13 @@ final class UserService
     /**
      * Moves a nurse to another ward and ends their sessions; the same ward changes nothing.
      * Existing orders keep their original ward.
+     * @return bool whether the ward changed (false: it was already that ward, UX review #29)
      * @throws ValidationException ward_id
      */
-    public function changeWard(User $admin, int $id, ?int $wardId): void
+    public function changeWard(User $admin, int $id, ?int $wardId): bool
     {
         self::assertAdmin($admin);
-        $this->transaction(function () use ($id, $wardId): void {
+        return $this->transaction(function () use ($id, $wardId): bool {
             $user = $this->lock($id);
             $error = $user->role->requiresWard()
                 ? $this->wardError($user->role, $wardId)
@@ -108,9 +109,11 @@ final class UserService
             if ($error !== null) {
                 throw new ValidationException(['ward_id' => $error]);
             }
-            if ($wardId !== $user->wardId) {
-                $this->users->updateWard($id, (int) $wardId);
+            if ($wardId === $user->wardId) {
+                return false;
             }
+            $this->users->updateWard($id, (int) $wardId);
+            return true;
         });
     }
 
@@ -188,12 +191,14 @@ final class UserService
     }
 
     /** @param callable(): void $work */
-    private function transaction(callable $work): void
+    /** Runs $work in one transaction and returns its result. */
+    private function transaction(callable $work): mixed
     {
         $this->pdo->beginTransaction();
         try {
-            $work();
+            $result = $work();
             $this->pdo->commit();
+            return $result;
         } catch (Throwable $e) {
             $this->pdo->rollBack();
             throw $e;

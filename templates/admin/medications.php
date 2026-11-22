@@ -41,9 +41,9 @@
                     </td>
                     <td>
                         <div class="catalog-table__actions">
-                            <a href="<?= e(url('/admin/stock.php?medication_id=' . $medication->id)) ?>"
+                            <a class="link-standalone" href="<?= e(url('/admin/stock.php?medication_id=' . $medication->id)) ?>"
                                aria-label="Stock for <?= e($name) ?>">Stock</a>
-                            <a href="<?= e(url('/admin/medication-edit.php?id=' . $medication->id)) ?>"
+                            <a class="link-standalone" href="<?= e(url('/admin/medication-edit.php?id=' . $medication->id)) ?>"
                                aria-label="Edit <?= e($name) ?>">Edit</a>
                         </div>
                     </td>

@@ -15,6 +15,10 @@
     --color-text-muted: #52606d;
     --color-text-on-dark: #ffffff;
     --color-text-on-dark-muted: #c9dde3;
+    /* Navigation folder tabs (UX review #27): the current tab is the page colour with dark text (11.2:1) */
+    --nav-tab-bg: #1e4a5d;             /* other tabs; their text #e3eef2 is 8.1:1 */
+    --nav-tab-fg: #e3eef2;
+    --nav-tab-hover-bg: #285d73;       /* white text 7.2:1 */
     --color-border: #d9dee3;
     --color-input-border: #7b8794;
     --color-focus: #0f766c;
@@ -77,9 +81,12 @@ img { max-width: 100%; height: auto; }
 
 a { color: var(--color-primary-strong); text-underline-offset: 2px; }
 a:hover { color: var(--color-primary-strong-hover); }
-/* NF4: a text link standing alone (not inside a sentence) is at least 24 px tall (WCAG 2.2 SC 2.5.8).
-   inline-block makes the target the full 24 px line instead of the 18 px text box. */
-.link-standalone, .users-table th a, .error-summary a { display: inline-block; min-height: 24px; }
+/* A link standing alone (not inside a sentence): table names, order numbers, back links, Stock/Edit, error-summary
+   entries, Change password in the top bar. Position already says "link", so no underline at rest; it appears on
+   hover and keyboard focus (UX review #25, #26). Links inside a sentence keep theirs (WCAG 1.4.1).
+   At least 24 px tall (NF4, WCAG 2.2 SC 2.5.8): inline-block makes the target the full line, not the text box. */
+.link-standalone { display: inline-block; min-height: 24px; text-decoration: none; }
+.link-standalone:hover, .link-standalone:focus-visible { text-decoration: underline; }
 
 :focus-visible {
     outline: 3px solid var(--color-focus);
@@ -136,7 +143,6 @@ a:hover { color: var(--color-primary-strong-hover); }
 .topbar {
     background: var(--color-primary-dark);
     color: var(--color-text-on-dark);
-    border-bottom: 4px solid var(--color-primary);
 }
 .topbar :focus-visible { outline-color: var(--color-text-on-dark); }
 
@@ -184,30 +190,43 @@ a:hover { color: var(--color-primary-strong-hover); }
     .topbar__inner::after { content: ""; flex-basis: 100%; order: 2; }   /* line break */
     .topbar__link, .topbar__signout { order: 3; }
     .topbar__signout { margin-left: auto; }
-    .nav__list { padding: 0 var(--space-3); }
+    .nav__list { padding: var(--space-2) var(--space-3) 0; }
 }
 
-/* Role navigation */
+/* Role navigation: folder tabs at the bottom of the bar (UX review #27). The current tab has the page's
+   background, so it joins the content below with no line; it is also bold and aria-current, never colour alone.
+   Tabs stay on one line: if a role ever had more than fit at 360 px, the strip scrolls sideways instead of
+   wrapping, because a second row would sit between the current tab and the page. */
 .nav { background: var(--color-primary-dark); }
 .nav__list {
     max-width: var(--container-width);
     margin: 0 auto;
-    padding: 0 var(--space-4);
+    padding: var(--space-2) var(--space-4) 0;
     list-style: none;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-4);
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: var(--space-1);
+    overflow-x: auto;
 }
 .nav__link {
     display: inline-flex;
     align-items: center;
-    min-height: var(--touch-target);
-    color: var(--color-text-on-dark);
+    min-height: 40px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--nav-tab-bg);
+    color: var(--nav-tab-fg);
     text-decoration: none;
-    border-bottom: 3px solid transparent;
+    white-space: nowrap;
 }
-.nav__link:hover { color: var(--color-text-on-dark); border-bottom-color: var(--color-text-on-dark-muted); }
-.nav__link[aria-current="page"] { border-bottom-color: var(--color-text-on-dark); font-weight: 600; }   /* 12:1 on the bar */
+.nav__link:hover { background: var(--nav-tab-hover-bg); color: var(--color-text-on-dark); }
+.nav__link[aria-current="page"],
+.nav__link[aria-current="page"]:hover { background: var(--color-bg); color: var(--color-primary-dark); font-weight: 700; }
+/* Rings inside the tab, so they never vanish against the bar or the page: white on the muted tabs (9.6:1),
+   dark on the light current tab (11.2:1) */
+.nav__link:focus-visible { outline-offset: -4px; }
+.nav__link[aria-current="page"]:focus-visible { outline-color: var(--color-primary-dark); }
 
 /* Buttons */
 .button {
@@ -241,8 +260,11 @@ a:hover { color: var(--color-primary-strong-hover); }
 /* Forms */
 .field { margin-bottom: var(--space-4); }
 .field label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
-.field__hint { display: block; color: var(--color-text-muted); font-size: var(--font-size-small); }
-.field__error { display: block; color: var(--color-danger); font-size: var(--font-size-small); margin-top: var(--space-1); }
+.field__hint { display: block; color: var(--color-text-muted); font-size: var(--font-size-small); margin-bottom: var(--space-1); }
+.field__error { display: block; color: var(--color-danger); font-size: var(--font-size-small); margin-top: var(--space-2); }
+/* The focus ring reaches 5 px outside a field (3 px + 2 px offset), so a label, hint or error is never closer
+   than 8 px (UX review #24): 4 px below the label or hint plus 4 px above the field. */
+.field :is(input, select, textarea):not([type="checkbox"]) { margin-top: var(--space-1); }
 
 input[type="text"], input[type="password"], input[type="number"], input[type="search"], select, textarea {
     width: 100%;
@@ -465,7 +487,7 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 
 /* Pharmacy queue (M2) */
 .goto label { font-weight: 600; }
-.goto__row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.goto__row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }   /* ring clear of the label (#24) */
 .goto__row input { width: 9rem; max-width: 100%; }
 .queue { list-style: none; margin: 0; padding: 0; }
 .queue__item { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }

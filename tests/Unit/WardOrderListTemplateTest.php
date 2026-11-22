@@ -23,6 +23,8 @@ final class WardOrderListTemplateTest extends TestCase
         $html = $this->html([]);
         $this->assertStringContainsString('No orders in the last 7 days', $html);
         $this->assertStringContainsString('/ward/new-order.php', $html);
+        // UX review #25: the link stands on its own line, not tacked onto the sentence
+        $this->assertMatchesRegularExpression('#<p[^>]*>\s*<a class="link-standalone" href="[^"]*/ward/new-order\.php">New order</a>\s*</p>#', $html);
     }
 
     public function testRowShowsNumberTimeItemCountAndStatusWithAStableLinkId(): void

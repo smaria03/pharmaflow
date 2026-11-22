@@ -66,7 +66,7 @@ $error = static fn (string $field): string => isset($errors[$field])
         <p class="muted">A temporary password is created and shown once on the next page.</p>
         <div class="form-actions">
             <button type="submit" class="button">Create account</button>
-            <a href="<?= e(url('/admin/users.php')) ?>">Back to user accounts</a>
+            <a class="link-standalone" href="<?= e(url('/admin/users.php')) ?>">Back to user accounts</a>
         </div>
     </form>
 </section>

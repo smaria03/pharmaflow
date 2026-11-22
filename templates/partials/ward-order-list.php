@@ -6,16 +6,14 @@
  */
 ?>
 <?php if ($orders === []): ?>
-    <p class="ward-orders__empty">
-        No orders in the last 7 days.
-        <a href="<?= e(url('/ward/new-order.php')) ?>">New order</a>
-    </p>
+    <p class="ward-orders__empty">No orders in the last 7 days.</p>
+    <p><a class="link-standalone" href="<?= e(url('/ward/new-order.php')) ?>">New order</a></p>
 <?php else: ?>
     <ol class="ward-orders" aria-label="My ward's orders">
         <?php foreach ($orders as $order): ?>
             <li class="ward-orders__item" data-order-id="<?= e($order->id) ?>">
                 <div class="ward-orders__head">
-                    <a class="ward-orders__link" id="ward-order-<?= e($order->id) ?>"
+                    <a class="ward-orders__link link-standalone" id="ward-order-<?= e($order->id) ?>"
                        href="<?= e(url('/ward/order.php?id=' . $order->id)) ?>">Order <?= e($order->number()) ?></a>
                     <?php if ($order->isUrgent): ?>
                         <span class="badge badge--urgent"><span aria-hidden="true">⚠</span> Urgent</span>
