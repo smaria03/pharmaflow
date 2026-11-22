@@ -24,6 +24,6 @@
                 <span class="field__error" id="close-reason-error"><?= e($error) ?></span>
             <?php endif; ?>
         </div>
-        <button type="submit" class="button button--secondary">Confirm close order</button>
+        <button type="submit" class="button button--danger">Confirm close order</button>
     </form>
 </details>

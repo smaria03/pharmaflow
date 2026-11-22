@@ -80,7 +80,7 @@ $action = url('/admin/user-edit.php?id=' . $account->id);
                 <input type="hidden" name="action" value="reset">
                 <p>A new temporary password replaces the current one. <?= e($account->username) ?> is signed out
                     at once and must choose a new password at the next sign-in.</p>
-                <button type="submit" class="button button--secondary">Confirm reset password</button>
+                <button type="submit" class="button button--danger">Confirm reset password</button>
             </form>
         </details>
 
@@ -92,7 +92,7 @@ $action = url('/admin/user-edit.php?id=' . $account->id);
                     <input type="hidden" name="action" value="deactivate">
                     <p><?= e($account->username) ?> can no longer sign in, and any open session ends at once.
                         The account and its history stay; you can reactivate it later.</p>
-                    <button type="submit" class="button button--secondary">Confirm deactivate</button>
+                    <button type="submit" class="button button--danger">Confirm deactivate</button>
                 </form>
             </details>
         <?php else: ?>
