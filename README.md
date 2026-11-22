@@ -6,7 +6,7 @@ Information Systems Architecture, Assignment 2 (MVP) · Maria Silaghi
 - What it does: [SPEC.md](SPEC.md)
 - How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md)
 - What is tested: [docs/TRACEABILITY.md](docs/TRACEABILITY.md)
-- Live app: _URL added after deployment_
+- Live app: https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/
 
 ## Run locally (macOS)
 
