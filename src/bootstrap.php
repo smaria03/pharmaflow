@@ -37,6 +37,8 @@ $isDev = config('env') === 'dev';
 error_reporting(E_ALL);
 ini_set('display_errors', $isDev ? '1' : '0');
 ini_set('log_errors', '1');
+// Logged stack traces never carry argument values (e.g. passwords); set here, not left to php.ini.
+ini_set('zend.exception_ignore_args', '1');
 
 set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
     if (!(error_reporting() & $severity)) {

@@ -68,12 +68,20 @@ final class Auth
         if ($isActivity) {
             $_SESSION[self::KEY]['last_activity'] = $now;
         }
+        TemporaryPasswordSession::forgetExpired($now);
         return $user;
     }
 
-    /** After the user changed their own password: keep this session valid (SPEC section 4). */
+    /**
+     * After the user changed their own password: keep this session valid (SPEC section 4), under a new
+     * session id and CSRF token, as after sign-in. Anyone holding the old id is no longer signed in.
+     */
     public static function refreshSessionVersion(int $sessionVersion): void
     {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+        unset($_SESSION[CSRF_FIELD]);
         if (isset($_SESSION[self::KEY]) && is_array($_SESSION[self::KEY])) {
             $_SESSION[self::KEY]['session_version'] = $sessionVersion;
         }

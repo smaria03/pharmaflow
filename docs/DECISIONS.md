@@ -129,7 +129,16 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   (`Auth::refreshSessionVersion`) so they stay signed in.
 - **Consequences:** One primary-key read per request, which is cheap, and no session table. Changes take
   effect on the user's next request, including polls. The sign-in check and the own-password change are done (M9,
-  `Integration/AuthSessionTest`, `Integration/AuthServiceTest`). Deactivate, reset and ward change come with M6.
+  `Integration/AuthSessionTest`, `Integration/AuthServiceTest`). Deactivate, reset and ward change are done (M6,
+  `Integration/UserAccountActionsTest`, `e2e/first-login`).
+- **Update 2026-11-22 (M6):** the own-password change no longer overwrites an administrator's action made while
+  the user was on Change password. `AuthService::changePassword` receives the user as the session knows it and
+  saves only while `is_active` and `session_version` still match; the UPDATE carries the same condition
+  (`WHERE … AND is_active AND session_version = :expected`), so a reset or deactivation committed between the
+  check and the save also wins. Otherwise nothing is saved and the session ends (`SessionEndedException`).
+  Covered by `Integration/PasswordChangeRaceTest`. The own-password change also issues a new session id and
+  CSRF token (`Auth::refreshSessionVersion`), as sign-in does, so a copied old id is no longer signed in
+  (`e2e/first-login`).
 
 ## ADR-014 — Stale-form check for medication edits
 - **Date:** 2026-11-21 · **Status:** Accepted
@@ -144,3 +153,21 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
 - **Consequences:** An edit that changes nothing doesn't change the version, so it doesn't invalidate other
   open forms. Adding a medication needs no check. Covered by `Integration/MedicationStaleEditTest`,
   `Unit/MedicationTest` and `e2e/admin-catalog` (a second tab saves first).
+
+## ADR-015 — A temporary password is shown once, through a one-time session key
+- **Date:** 2026-11-22 · **Status:** Accepted
+- **Context:** M6: creating an account or resetting a password generates a temporary password that the
+  administrator must see exactly once. Rendering it straight from the POST response leaves a browser re-POST on
+  reload (a second reset, or a duplicate-username error); a password in the URL or a flash message would end up in
+  history, logs or a later page.
+- **Decision:** Post/Redirect/Get. `TemporaryPasswordSession` keeps `{user_id, password, issued_at}` under one
+  session key; the page redirects to `admin/user-edit.php?id=N`, and on that GET reads and deletes the key before
+  rendering. It is shown only when `user_id` matches the account on screen and it is at most 60 s old; every
+  signed-in request (`Auth::currentUser`) drops an expired one. The password: 12 characters from `random_int` over letters and digits
+  without lookalikes (0/O, 1/l/I), hashed with `AuthService::HASH_OPTIONS`; the plain value is never stored in the
+  database. Signed-in pages are `Cache-Control: no-store` (`Auth::guard`), so Back shows nothing either.
+- **Consequences:** The plain password sits in the server-side session file for at most 60 s (or until the next
+  request after that). If the administrator loses it, they reset again. Two administrators editing one account: the last save wins
+  (only the ward is editable and the actions are idempotent; SPEC section 10). Covered by `e2e/first-login`
+  (reload no longer shows it), `Unit/TemporaryPasswordSessionTest` (once, 60 s), `Integration/AuthSessionTest`
+  (dropped on any request) and `Unit/Service/UserRulesTest` (length, alphabet).

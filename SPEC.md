@@ -211,10 +211,14 @@ As a nurse, I want to see the status of my ward's orders, so I don't need to cal
 - Status updates within 5 seconds without reloading the page.
 
 ### M6 — Administrator manages accounts (Must)
-As an administrator, I want to create accounts for nurses and pharmacists, so only authorized staff use the system.
+As an administrator, I want to create accounts for nurses, pharmacists and administrators, so only authorized staff use the system.
+(Administrators too, for continuity: a second administrator can take over when one is absent or leaves, and
+together with the last-administrator rule below there is always someone who can manage accounts.)
 - Username: unique, 3–40 characters, lowercase letters, digits, dot, underscore. Role required. Ward required for nurses and not allowed for others.
 - Creating an account (or "Reset password") generates a temporary password shown ONCE to the administrator; the user must change it at first sign-in.
+  If the account page isn't shown within 60 seconds, the password is discarded (reset again) (ADR-015).
 - Accounts can be deactivated and reactivated, never deleted. A deactivated user cannot sign in. An admin cannot deactivate their own account.
+  The last active administrator can't be deactivated, also when two administrators deactivate each other at the same moment.
 - Editable after creation: a nurse's ward only. Username and role are fixed (create a new account instead).
   After a ward change the nurse sees the new ward's orders; existing orders keep their original ward.
 - Deactivate, reset password and ward change end that user's open sessions at once (section 4, `session_version`).
@@ -307,6 +311,12 @@ and are not counted in the Low/Out count; deliveries and corrections are allowed
 name 1–100 characters, strength 1–40, minimum level 0–99999; deliveries have no reason field; after adding
 a medication the admin returns to the catalog; the stock page shows the full history; a correction is refused
 when the stock changed since the form was opened (ADR-010).
+User accounts (M6), 22 Nov 2026: administrators can create administrator accounts (continuity) and the last
+active administrator can't be deactivated; the temporary password (12 characters) is shown once, on the account
+page after a redirect, and expires after 60 s (ADR-015); a password change issues a new session id; Reset password and Deactivate are confirmed in a disclosure; an administrator can't
+reset their own password here (Change password is for that); a deactivated account can be reset and stays
+inactive; accounts are listed active first, then by username. A password change is refused, and the session
+ended, when an administrator reset or deactivated the account meanwhile (ADR-013).
 21 Nov 2026: a medication edit is refused when another administrator saved it meanwhile (ADR-014); names
 and strengths are cleaned of Unicode whitespace and invisible characters (M7). The closed status, the order
 version check and `session_version` are recorded as ADR-011, ADR-012 and ADR-013.
@@ -315,6 +325,8 @@ Known limitations (accepted for the MVP):
 
 - No login throttling or lockout. Brute-force protection is planned for v2 (e.g. a short block after
   5 failures, designed so it can't be used to lock colleagues out on shared terminals).
+- Two administrators editing the same account: the last save wins (no stale-form check; only the ward is
+  editable and deactivate/reactivate/reset are idempotent).
 - Double submit of a new order is reduced (button disabled + redirect) but not fully prevented.
 - An order left In preparation by an absent pharmacist keeps showing their name until someone acts on it.
 - Shelf stock shown to nurses can already be needed by orders ahead in the queue.

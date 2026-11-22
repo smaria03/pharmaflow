@@ -7,6 +7,7 @@ namespace PharmaFlow\Service;
 use PharmaFlow\Database;
 use PharmaFlow\Model\User;
 use PharmaFlow\Repository\UserRepository;
+use PharmaFlow\SessionEndedException;
 use PharmaFlow\ValidationException;
 
 /** Sign-in and password change (M9). Session handling lives in PharmaFlow\Auth. */
@@ -34,7 +35,7 @@ final class AuthService
      * Checks the credentials. Every failure (unknown user, wrong password, deactivated account)
      * throws the same generic error, so nobody can learn which usernames exist.
      */
-    public function login(string $username, string $password): User
+    public function login(string $username, #[\SensitiveParameter] string $password): User
     {
         $username = strtolower(trim($username));
         $errors = [];
@@ -59,14 +60,25 @@ final class AuthService
     }
 
     /**
-     * Sets a new password chosen by the user. Returns the new session_version, which the caller
-     * stores in the current session so the user stays signed in (SPEC section 4).
+     * Sets a new password chosen by the user. $sessionUser is the user as the current session knows it
+     * (Auth::requireLogin). If the account was deactivated or its session_version changed since (an
+     * administrator's reset, deactivation or ward change), nothing is saved and SessionEndedException is
+     * thrown, so the administrator's action always stands. The UPDATE carries the same condition, which
+     * also covers a change between this check and the save. Returns the new session_version, which the
+     * caller stores in the current session so the user stays signed in (SPEC section 4).
+     * @throws ValidationException current_password, new_password, confirm_password
+     * @throws SessionEndedException
      */
-    public function changePassword(int $userId, string $current, string $new, string $confirm): int
+    public function changePassword(
+        User $sessionUser,
+        #[\SensitiveParameter] string $current,
+        #[\SensitiveParameter] string $new,
+        #[\SensitiveParameter] string $confirm,
+    ): int
     {
-        $user = $this->users->findById($userId);
-        if ($user === null || !$user->isActive) {
-            throw new ValidationException(['form' => 'Your account is not available.']);
+        $user = $this->users->findById($sessionUser->id);
+        if ($user === null || !$user->isActive || $user->sessionVersion !== $sessionUser->sessionVersion) {
+            throw new SessionEndedException();
         }
 
         $errors = [];
@@ -79,6 +91,8 @@ final class AuthService
             throw new ValidationException($errors);
         }
 
-        return $this->users->updatePassword($userId, password_hash($new, PASSWORD_BCRYPT, self::HASH_OPTIONS));
+        $hash = password_hash($new, PASSWORD_BCRYPT, self::HASH_OPTIONS);
+        return $this->users->updatePassword($user->id, $hash, $sessionUser->sessionVersion)
+            ?? throw new SessionEndedException();
     }
 }

@@ -259,6 +259,7 @@ input:disabled, select:disabled { background: var(--color-bg); color: var(--colo
 .badge--out_of_stock   { background: var(--badge-out-bg);       color: var(--badge-out-fg); }
 .badge--in_stock       { background: var(--badge-instock-bg);   color: var(--badge-instock-fg); }
 .badge--inactive       { background: var(--badge-closed-bg);    color: var(--badge-closed-fg); }
+.badge--active         { background: var(--badge-instock-bg);   color: var(--badge-instock-fg); }
 
 /* Tables scroll inside their own box, never the page (NF4) */
 .table-wrap { overflow-x: auto; position: relative; }   /* contains .visually-hidden headers */
@@ -319,8 +320,11 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 .order-actions { margin-bottom: var(--space-4); }
 .shipment__qty input { width: 6rem; }
 .shipment__submit { margin-top: var(--space-4); }
-.close-order { margin-top: var(--space-5); border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
-.close-order__summary {
+/* Disclosure as a confirmation step: Close order (M4), Reset password and Deactivate (M6) */
+.close-order,
+.confirm-action { margin-top: var(--space-5); border-top: 1px solid var(--color-border); padding-top: var(--space-4); }
+.close-order__summary,
+.confirm-action__summary {
     min-height: var(--touch-target);
     display: inline-flex;
     align-items: center;
@@ -375,4 +379,27 @@ th { font-size: var(--font-size-small); color: var(--color-text-muted); }
 @media (max-width: 480px) {
     .catalog-table th, .catalog-table td { padding: var(--space-2); }
     .catalog-table__actions { flex-direction: column; align-items: flex-end; }
+}
+
+/* User accounts (M6) */
+.users-table th[scope="row"] { font-weight: 600; overflow-wrap: anywhere; }
+.users-table__inactive th[scope="row"] { color: var(--color-text-muted); }
+.users-table__ward,
+.users-table__note { display: block; font-size: var(--font-size-small); color: var(--color-text-muted); }
+.users-table__actions { text-align: right; }
+.users-table__actions a { min-height: var(--touch-target); display: inline-flex; align-items: center; }
+.account-ward { margin-top: var(--space-4); }
+.temporary-password {
+    margin: 0 0 var(--space-5);
+    padding: var(--space-4);
+    border: 2px solid var(--color-focus);
+    border-radius: var(--radius);
+}
+.temporary-password h2 { margin-top: 0; font-size: 1.125rem; }
+.temporary-password__value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.375rem;
+    letter-spacing: 0.08em;
+    user-select: all;
+    overflow-wrap: anywhere;
 }

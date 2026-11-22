@@ -10,7 +10,11 @@ final class PasswordPolicy
     public const MIN_LENGTH = 10;
 
     /** @return array<string, string> field => message; empty when the new password is acceptable */
-    public static function errors(string $currentHash, string $new, string $confirm): array
+    public static function errors(
+        string $currentHash,
+        #[\SensitiveParameter] string $new,
+        #[\SensitiveParameter] string $confirm,
+    ): array
     {
         $errors = [];
         if (mb_strlen($new, 'UTF-8') < self::MIN_LENGTH) {

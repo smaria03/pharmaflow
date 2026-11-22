@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PharmaFlow\Tests\Integration;
 
 use PharmaFlow\Model\Role;
+use PharmaFlow\Model\User;
+use PharmaFlow\Repository\UserRepository;
 use PharmaFlow\Service\AuthService;
 use PharmaFlow\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -49,7 +51,7 @@ final class AuthServiceTest extends DatabaseTestCase
             $this->assertSame($cost, password_get_info($row['password_hash'])['options']['cost'] ?? null, $row['username']);
         }
 
-        $this->auth->changePassword(1, self::PASSWORD, 'admin-new-pass', 'admin-new-pass');
+        $this->auth->changePassword($this->user(1), self::PASSWORD, 'admin-new-pass', 'admin-new-pass');
         $hash = self::$pdo->query('SELECT password_hash FROM users WHERE id = 1')->fetchColumn();
         $this->assertSame($cost, password_get_info($hash)['options']['cost'] ?? null, 'new password');
     }
@@ -90,7 +92,7 @@ final class AuthServiceTest extends DatabaseTestCase
     {
         self::$pdo->exec("UPDATE users SET must_change_password = TRUE WHERE id = 5");
 
-        $version = $this->auth->changePassword(5, self::PASSWORD, 'a-new-password', 'a-new-password');
+        $version = $this->auth->changePassword($this->user(5), self::PASSWORD, 'a-new-password', 'a-new-password');
 
         $row = self::$pdo->query('SELECT password_hash, must_change_password, session_version FROM users WHERE id = 5')
             ->fetch();
@@ -126,13 +128,20 @@ final class AuthServiceTest extends DatabaseTestCase
     {
         $before = $this->passwordRow($userId);
         try {
-            $this->auth->changePassword($userId, $current, $new, $confirm);
+            $this->auth->changePassword($this->user($userId), $current, $new, $confirm);
             $this->fail('change should have been rejected');
         } catch (ValidationException $e) {
             $this->assertSame($expected, $e->errors());
         }
         $after = $this->passwordRow($userId);
         $this->assertSame($before, $after, 'nothing is saved');
+    }
+
+    private function user(int $id): User
+    {
+        $user = (new UserRepository(self::$pdo))->findById($id);
+        $this->assertNotNull($user);
+        return $user;
     }
 
     /** @return array<string, mixed> */

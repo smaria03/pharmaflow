@@ -38,6 +38,7 @@ CSRF token on every POST · secrets only in `config.local.php` · stock changes 
 4. Update `docs/TRACEABILITY.md` (module + test) for the requirement.
 5. Propose a commit message: `M3: confirm shipment updates stock and status`.
 6. When the same mistake happens twice, add a line to `docs/LESSONS.md`.
+7. Deferred items go into TRACEABILITY.md as a Planned row immediately.
 
 ## Style
 - PHP: `declare(strict_types=1);`, namespace `PharmaFlow\`, PSR-12, typed params and returns.

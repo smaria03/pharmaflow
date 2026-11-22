@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace PharmaFlow\Tests\Integration;
 
 use PharmaFlow\Auth;
+use PharmaFlow\Model\TemporaryCredentials;
+use PharmaFlow\TemporaryPasswordSession;
 use PharmaFlow\Repository\UserRepository;
 use PharmaFlow\Service\AuthService;
 
@@ -99,10 +101,21 @@ final class AuthSessionTest extends DatabaseTestCase
     public function testOwnPasswordChangeKeepsTheUserSignedIn(): void
     {
         $this->signIn(3);
-        $version = (new AuthService())->changePassword(3, 'PharmaFlow2026!', 'pharm04-new-pass', 'pharm04-new-pass');
+        $version = (new AuthService())->changePassword($this->users->findById(3), 'PharmaFlow2026!', 'pharm04-new-pass', 'pharm04-new-pass');
         Auth::refreshSessionVersion($version);
 
         $this->assertSame('pharm.04', Auth::currentUser(true, self::T0 + 1)?->username);
+    }
+
+    /** M6, ADR-015: an unshown temporary password doesn't outlive 60 s, whatever page the admin opens next. */
+    public function testEveryRequestDropsAnExpiredTemporaryPassword(): void
+    {
+        $this->signIn(1);
+        TemporaryPasswordSession::remember(new TemporaryCredentials(5, 'nurse.sur02', 'Abc23456789x'), self::T0);
+        $this->assertNotNull(Auth::currentUser(true, self::T0 + 30));
+        $this->assertArrayHasKey('temporary_password', $_SESSION, 'still fresh');
+        $this->assertNotNull(Auth::currentUser(true, self::T0 + 61));
+        $this->assertArrayNotHasKey('temporary_password', $_SESSION);
     }
 
     public function testLogoutClearsTheUser(): void

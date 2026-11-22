@@ -70,12 +70,14 @@ pharmaflow/
 │   ├── ValidationException.php  carries field => message errors
 │   ├── StaleOrderException.php  order changed since the form was opened (version or status, SPEC section 6)
 │   ├── StaleMedicationException.php  medication changed since the edit form was opened (ADR-014)
+│   ├── TemporaryPasswordSession.php  carries a temporary password to the account page: once, 60 s (ADR-015)
+│   ├── SessionEndedException.php  account changed by an admin since the session started (ADR-013)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
-│   │                         StockMovement
+│   │                         StockMovement, TemporaryCredentials (shown once, never stored, ADR-015)
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
 │   │                         MedicationService, UserService; pure input rules: OrderRules, ShipmentRules,
-│   │                         MedicationRules, StockRules, PasswordPolicy
+│   │                         MedicationRules, StockRules, UserRules, PasswordPolicy
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
 │                             OrderRepository, ShipmentRepository, StockMovementRepository
 ├── templates/
