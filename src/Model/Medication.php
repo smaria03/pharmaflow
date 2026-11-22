@@ -24,6 +24,18 @@ final class Medication
         return "{$this->name} {$this->strength} {$this->form}";
     }
 
+    /**
+     * Version of the values the edit form changes (M7, ADR-014): name, strength, form, minimum and active.
+     * Stock is left out, so a shipment or delivery doesn't make an open edit form stale.
+     */
+    public function version(): string
+    {
+        return hash('sha256', json_encode(
+            [$this->name, $this->strength, $this->form, $this->minStock, $this->isActive],
+            JSON_THROW_ON_ERROR
+        ));
+    }
+
     public function stockStatus(): StockStatus
     {
         return StockStatus::for($this->currentStock, $this->minStock);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PharmaFlow\Tests\Integration;
 
 use PharmaFlow\Database;
+use PharmaFlow\Model\MedicationForm;
 use PharmaFlow\Model\MovementType;
 use PharmaFlow\Model\OrderStatus;
 use PharmaFlow\Model\Role;
@@ -22,6 +23,7 @@ final class SchemaEnumTest extends DatabaseTestCase
         yield 'orders.status'        => ['orders', 'status', OrderStatus::class];
         yield 'order_events.status'  => ['order_events', 'status', OrderStatus::class];
         yield 'stock_movements.type' => ['stock_movements', 'type', MovementType::class];
+        yield 'medications.form'     => ['medications', 'form', MedicationForm::class];
     }
 
     /** @param class-string<\BackedEnum> $enum */

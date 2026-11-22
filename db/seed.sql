@@ -43,7 +43,9 @@ INSERT INTO orders (id, ward_id, created_by, status, is_urgent, urgent_reason, c
   (1004, 2, 5, 'submitted',      FALSE, NULL, now() - interval '2 hours',    now() - interval '2 hours'),
   (1005, 5, 8, 'submitted',      FALSE, NULL, now() - interval '40 minutes', now() - interval '40 minutes'),
   (1006, 1, 4, 'submitted',      TRUE,  'Post-op patient, next dose due within the hour',
-                                              now() - interval '10 minutes', now() - interval '10 minutes');
+                                              now() - interval '10 minutes', now() - interval '10 minutes'),
+  -- closed after a partial shipment (M4): the ward sees "Closed – not fully supplied" and 6 "Not supplied"
+  (1007, 2, 5, 'closed',         FALSE, NULL, now() - interval '1 day 4 hours', now() - interval '1 day 2 hours');
 
 INSERT INTO order_items (id, order_id, medication_id, qty_ordered) VALUES
   (1, 1001, 1, 30), (2, 1001, 7, 20), (3, 1001, 5, 10),
@@ -51,24 +53,27 @@ INSERT INTO order_items (id, order_id, medication_id, qty_ordered) VALUES
   (6, 1003, 6, 20), (7, 1003, 13, 6), (8, 1003, 8, 10), (9, 1003, 11, 10), (10, 1003, 9, 10),
   (11, 1004, 1, 40), (12, 1004, 4, 30), (13, 1004, 12, 20),
   (14, 1005, 10, 4),
-  (15, 1006, 1, 40), (16, 1006, 2, 20);
+  (15, 1006, 1, 40), (16, 1006, 2, 20),
+  (17, 1007, 3, 10), (18, 1007, 5, 10);
 
 INSERT INTO shipments (id, order_id, sent_by, sent_at) VALUES
   (1, 1001, 2, now() - interval '5 hours 15 minutes'),
-  (2, 1002, 3, now() - interval '3 hours 20 minutes');
+  (2, 1002, 3, now() - interval '3 hours 20 minutes'),
+  (3, 1007, 2, now() - interval '1 day 3 hours');
 
 -- order 1002 is partial: 20 of 30 Ceftriaxone sent, 10 pending
 INSERT INTO shipment_items (shipment_id, order_item_id, quantity) VALUES
   (1, 1, 30), (1, 2, 20), (1, 3, 10),
-  (2, 4, 20), (2, 5, 10);
+  (2, 4, 20), (2, 5, 10),
+  (3, 17, 4), (3, 18, 10);   -- order 1007: the last 4 Ceftriaxone vials, all 10 sodium chloride
 
 INSERT INTO stock_movements (medication_id, user_id, type, quantity, reason, shipment_id, created_at) VALUES
   -- opening count two days ago
   (1,  1, 'correction', 290, 'Opening stock count', NULL, now() - interval '2 days'),
   (2,  1, 'correction',  12, 'Opening stock count', NULL, now() - interval '2 days'),
-  (3,  1, 'correction',  20, 'Opening stock count', NULL, now() - interval '2 days'),
+  (3,  1, 'correction',   4, 'Opening stock count', NULL, now() - interval '2 days'),
   (4,  1, 'correction', 310, 'Opening stock count', NULL, now() - interval '2 days'),
-  (5,  1, 'correction', 260, 'Opening stock count', NULL, now() - interval '2 days'),
+  (5,  1, 'correction', 270, 'Opening stock count', NULL, now() - interval '2 days'),
   (6,  1, 'correction', 140, 'Opening stock count', NULL, now() - interval '2 days'),
   (7,  1, 'correction', 240, 'Opening stock count', NULL, now() - interval '2 days'),
   (8,  1, 'correction',  45, 'Opening stock count', NULL, now() - interval '2 days'),
@@ -79,12 +84,15 @@ INSERT INTO stock_movements (medication_id, user_id, type, quantity, reason, shi
   (13, 1, 'correction',  22, 'Opening stock count', NULL, now() - interval '2 days'),
   -- supplier delivery yesterday
   (1,  1, 'delivery',   200, NULL, NULL, now() - interval '1 day'),
+  (3,  1, 'delivery',    20, NULL, NULL, now() - interval '1 day'),
   -- shipments
   (1,  2, 'shipment',   -30, NULL, 1, now() - interval '5 hours 15 minutes'),
   (7,  2, 'shipment',   -20, NULL, 1, now() - interval '5 hours 15 minutes'),
   (5,  2, 'shipment',   -10, NULL, 1, now() - interval '5 hours 15 minutes'),
   (3,  3, 'shipment',   -20, NULL, 2, now() - interval '3 hours 20 minutes'),
-  (5,  3, 'shipment',   -10, NULL, 2, now() - interval '3 hours 20 minutes');
+  (5,  3, 'shipment',   -10, NULL, 2, now() - interval '3 hours 20 minutes'),
+  (3,  2, 'shipment',    -4, NULL, 3, now() - interval '1 day 3 hours'),
+  (5,  2, 'shipment',   -10, NULL, 3, now() - interval '1 day 3 hours');
 
 INSERT INTO order_events (order_id, user_id, status, note, created_at) VALUES
   (1001, 4, 'submitted',      NULL, now() - interval '6 hours'),
@@ -97,7 +105,12 @@ INSERT INTO order_events (order_id, user_id, status, note, created_at) VALUES
   (1003, 2, 'in_preparation', NULL, now() - interval '2 hours 50 minutes'),
   (1004, 5, 'submitted',      NULL, now() - interval '2 hours'),
   (1005, 8, 'submitted',      NULL, now() - interval '40 minutes'),
-  (1006, 4, 'submitted',      'Urgent', now() - interval '10 minutes');
+  (1006, 4, 'submitted',      'Urgent', now() - interval '10 minutes'),
+  (1007, 5, 'submitted',      NULL, now() - interval '1 day 4 hours'),
+  (1007, 2, 'in_preparation', NULL, now() - interval '1 day 3 hours 30 minutes'),
+  (1007, 2, 'partially_sent', NULL, now() - interval '1 day 3 hours'),
+  (1007, 2, 'closed',         'Ceftriaxone out of stock. The surgeon switched the patient to cefazolin.',
+                              now() - interval '1 day 2 hours');
 
 -- move sequences past the explicit ids used above
 SELECT setval('wards_id_seq',           (SELECT max(id) FROM wards));

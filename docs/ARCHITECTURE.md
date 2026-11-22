@@ -69,10 +69,13 @@ pharmaflow/
 │   ├── Auth.php              session side of sign-in: login, logout, currentUser(), requireRole(), requireLogin()
 │   ├── ValidationException.php  carries field => message errors
 │   ├── StaleOrderException.php  order changed since the form was opened (version or status, SPEC section 6)
-│   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, AccessDecision
-│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent
+│   ├── StaleMedicationException.php  medication changed since the edit form was opened (ADR-014)
+│   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
+│   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
+│   │                         StockMovement
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
-│   │                         MedicationService, UserService
+│   │                         MedicationService, UserService; pure input rules: OrderRules, ShipmentRules,
+│   │                         MedicationRules, StockRules, PasswordPolicy
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
 │                             OrderRepository, ShipmentRepository, StockMovementRepository
 ├── templates/

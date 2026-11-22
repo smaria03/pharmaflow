@@ -88,7 +88,8 @@ test('each role lands on its home with only its navigation', async ({ page }) =>
 
 test('direct URLs to other roles\' pages return 403', async ({ page }) => {
   await signIn(page, 'nurse.im01');
-  for (const path of ['/pharmacy/queue.php', '/admin/medications.php', '/admin/users.php']) {
+  for (const path of ['/pharmacy/queue.php', '/admin/medications.php', '/admin/medication-edit.php',
+                      '/admin/stock.php?medication_id=1', '/admin/users.php']) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(403);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText("You don't have access to this page");
@@ -136,7 +137,7 @@ test('signed-in pages are never cached, so Back after sign-out shows no data', a
   const pages = {
     'nurse.im01': ['/ward/orders.php', '/ward/new-order.php', '/ward/order.php?id=1001', '/change-password.php'],
     'pharm.01': ['/pharmacy/queue.php', '/pharmacy/order.php?id=1001', '/pharmacy/queue.php?fragment=1'],
-    'admin.01': ['/admin/medications.php', '/admin/users.php'],
+    'admin.01': ['/admin/medications.php', '/admin/medication-edit.php?id=1', '/admin/stock.php?medication_id=1', '/admin/users.php'],
   };
   for (const [username, paths] of Object.entries(pages)) {
     const context = await browser.newContext();   // one fresh session per role

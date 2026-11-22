@@ -41,7 +41,7 @@ CSRF token on every POST · secrets only in `config.local.php` · stock changes 
 
 ## Style
 - PHP: `declare(strict_types=1);`, namespace `PharmaFlow\`, PSR-12, typed params and returns.
-- Target PHP 8.1 syntax (FEUP server). Local PHP is 8.5: do NOT use features newer than 8.1
-  (no property hooks, asymmetric visibility, pipe operator, typed class constants, `#[\Override]`).
-- UI text in English, sentence case. Status labels: Submitted, In preparation, Partially sent, Sent, Cancelled.
+- Target PHP 8.3 (FEUP server runs 8.3.6, verified 2026-11-18). Local PHP is 8.5: do NOT use
+  features newer than 8.3 (no property hooks, asymmetric visibility, pipe operator, `array_find`).
+- UI text in English, sentence case. Status labels: Submitted, In preparation, Partially sent, Sent, Closed – not fully supplied, Cancelled.
 - Times in Europe/Lisbon (`HH:MM`).

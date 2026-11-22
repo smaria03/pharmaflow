@@ -12,9 +12,11 @@ use PharmaFlow\Service\QueueService;
 use PharmaFlow\Service\ShipmentService;
 
 /**
- * Shared setup for the pharmacy actions (M3, M4, S2). The database is reloaded before every test.
+ * Shared setup for the pharmacy actions (M3, M4, S2), also used by the admin catalog and stock tests
+ * (M7, M8), which need shipments too. The database is reloaded before every test.
  * Seed: 1001 sent · 1002 partially sent (Ceftriaxone 10 pending, stock 0) · 1003 in preparation by pharm.01
- * · 1004 submitted (items 11, 12, 13) · 1005 submitted · 1006 urgent submitted (items 15, 16; Amoxicillin stock 12).
+ * · 1004 submitted (items 11, 12, 13) · 1005 submitted · 1006 urgent submitted (items 15, 16; Amoxicillin stock 12)
+ * · 1007 closed after a partial shipment (Surgery; 6 Ceftriaxone not supplied).
  */
 abstract class ShipmentTestCase extends DatabaseTestCase
 {

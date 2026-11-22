@@ -69,3 +69,78 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
 - **Consequences:** Requires PHP ≥ 8.1 (check the FEUP server version; fall back to classes with constants if older).
   Slightly more code per entity; in return status rules are unit-testable in one place and the agent has
   one source of truth for every allowed value.
+
+## ADR-010 — Stale-form check for stock corrections
+- **Date:** 2026-11-20 · **Status:** Accepted
+- **Context:** A correction (M8) stores the difference between the counted quantity and the stock. If a
+  shipment or delivery happens between opening the form and saving it, a difference computed against the
+  stock at save time silently mixes a count made against the old level with the new level.
+- **Decision:** Same principle as the order version check (SPEC section 6). The correction form carries
+  the stock level it displayed as a hidden `shown_stock` field. `StockService::recordCorrection` locks the
+  medication row `FOR UPDATE`; if `current_stock` differs from `shown_stock`, nothing is saved and the form
+  is shown again with the new level and "Stock changed since you opened this form (now N). Please recount."
+  The typed count is cleared, the reason is kept. Deliveries need no check: they add a quantity received.
+- **Consequences:** On a busy medication an admin may have to recount. No extra column is needed: the stock
+  value itself is the version. Covered by `Integration/StockServiceTest` (shipment between load and save →
+  rejected, ledger unchanged) and `e2e/admin-catalog` (delivery in a second tab).
+
+## ADR-011 — `closed` status for orders that can't be fully supplied
+- **Date:** 2026-11-12 (SPEC interview; recorded 2026-11-21) · **Status:** Accepted
+- **Context:** Some orders can never be completed: the medication is out of stock with no delivery in sight,
+  or the doctor changes the treatment. Without a way to end them they stay in the queue with pending
+  quantities. `cancelled` (C1) doesn't fit: it is the nurse's action before preparation and suggests that
+  nothing was sent.
+- **Decision:** A new final status `closed`. A pharmacist may close any open order (`submitted`,
+  `in_preparation`, `partially_sent`), with or without earlier shipments, with a mandatory reason of
+  5–200 characters. The reason is the note of the `closed` row in `order_events`, and the database enforces it
+  (`order_events_closed_reason`). There is no stock change. Closing uses the version check (ADR-012).
+  The status label is "Closed – not fully supplied", and unsent quantities show as "Not supplied" instead of "Pending".
+- **Consequences:** The queue holds only orders that still need work, and the ward sees why an order ended.
+  `OrderStatus` and both status CHECK constraints have one more value. Pending quantities stay unsupplied for good.
+  The seed has one closed order (#1007, Surgery) for the demo.
+
+## ADR-012 — Stale-form check for order actions, using `orders.updated_at` as the version
+- **Date:** 2026-11-12 (SPEC interview; recorded 2026-11-21) · **Status:** Accepted
+- **Context:** Two pharmacists can open the same order, and a nurse can cancel while a pharmacist starts it.
+  Polling refreshes lists, but a form already on screen keeps its old values. A shipment confirmed against
+  old pending quantities could send too much, or act on an order that is already finished.
+- **Decision:** Every write to an order (status change or shipment) sets `orders.updated_at` to `now()`, and
+  at least one microsecond later than before, so the version always changes. That timestamp, to the microsecond (`Order::version()`), is the order's version. Every action form (start
+  preparing, confirm, close, cancel) carries it as a hidden `version` field. In one transaction the service
+  locks the order row `FOR UPDATE` and, for a shipment, then the medication rows in ascending id order.
+  It compares the version with `hash_equals` and checks that the current status allows the action.
+  Otherwise nothing is saved (`StaleOrderException`), and the page is shown again with fresh data and
+  "This order changed since you opened it. Check the new values and try again."
+- **Consequences:** No extra column: `updated_at` already exists, and the order row is the unit of change.
+  Every order write must set `updated_at`, which `OrderRepository::updateStatus` does.
+  A user may have to redo an action after a colleague's change. Covered by
+  `Integration/ShipmentServiceTest`, `Integration/OrderActionsTest` and `e2e/shipment`. ADR-010 and ADR-014
+  apply the same principle to stock corrections and medication edits.
+
+## ADR-013 — `users.session_version` ends a user's sessions at once
+- **Date:** 2026-11-12 (SPEC interview; recorded 2026-11-21) · **Status:** Accepted
+- **Context:** With PHP's default file sessions, the server can't find or delete one user's sessions. A
+  deactivated user, a reset password or a nurse moved to another ward must not keep a working session,
+  especially on shared ward terminals.
+- **Decision:** `users.session_version` (integer, starts at 1) is stored in the session at sign-in. On every
+  request `Auth` re-reads the user row and ends the session (redirect to login) if the user is inactive
+  or the version differs. The version is incremented on deactivate, password reset and ward change. On the
+  user's own password change it is incremented too, and their current session is updated
+  (`Auth::refreshSessionVersion`) so they stay signed in.
+- **Consequences:** One primary-key read per request, which is cheap, and no session table. Changes take
+  effect on the user's next request, including polls. The sign-in check and the own-password change are done (M9,
+  `Integration/AuthSessionTest`, `Integration/AuthServiceTest`). Deactivate, reset and ward change come with M6.
+
+## ADR-014 — Stale-form check for medication edits
+- **Date:** 2026-11-21 · **Status:** Accepted
+- **Context:** Two administrators can edit the same medication. Without a check, the later save silently
+  overwrites the earlier one; for example, it reactivates a medication the other admin had just deactivated.
+- **Decision:** Same principle as ADR-012, without a schema change. The edit form carries
+  `Medication::version()`, a SHA-256 hash of the values it was loaded with: name, strength, form, minimum
+  level and active. `MedicationService::update` locks the row `FOR UPDATE`. If the stored values no longer
+  match, nothing is saved (`StaleMedicationException`), before any field is validated. The form is shown again
+  with the fresh values and "This medication changed since you opened it. Check the new values and try again."
+  Stock is not part of the version, so shipments and deliveries don't interrupt an edit.
+- **Consequences:** An edit that changes nothing doesn't change the version, so it doesn't invalidate other
+  open forms. Adding a medication needs no check. Covered by `Integration/MedicationStaleEditTest`,
+  `Unit/MedicationTest` and `e2e/admin-catalog` (a second tab saves first).

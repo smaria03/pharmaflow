@@ -40,6 +40,7 @@ Could have, only if all of the above is done and tested: nurse cancels an order 
 - Stock reservation: the stock a nurse sees is shelf stock, not stock minus other wards' open orders
 - Releasing an order from In preparation ("Stop preparing")
 - Login throttling / account lockout after failed attempts (v2, see section 10)
+- Unicode normalisation of medication names (v2, see section 10)
 - Managing wards in the UI (wards come from `db/seed.sql`)
 - Changing a user's username or role after creation (create a new account instead)
 
@@ -226,6 +227,13 @@ As an administrator, I want to add and edit medications, so wards order from an 
 - Once the medication is used in any order item or stock movement, name, strength and form are read-only
   (shown disabled, with "Used in orders – deactivate and add a new medication to change this"). The server
   rejects changes to them. Minimum level and active can always be edited.
+- Name and strength are cleaned before they are checked, compared for duplicates and saved: Unicode
+  whitespace (e.g. no-break spaces) is trimmed at the ends and every inner run becomes one space. Text that is
+  empty after cleaning, or contains control or invisible format characters (zero-width, soft hyphen, bidi
+  overrides), is rejected, so a lookalike can't pass the duplicate check.
+- The edit form carries the values it was loaded with. If another administrator saved the medication
+  meanwhile, nothing is saved and the form shows the fresh values with "This medication changed since you
+  opened it. Check the new values and try again." Stock changes don't count (ADR-014).
 - Stock is NOT edited here; it only changes through M8 or shipments.
 
 ### M8 — Administrator records deliveries and corrections (Must)
@@ -233,6 +241,8 @@ As an administrator, I want to record deliveries and stock corrections, so level
 - Delivery: quantity received, whole number 1–99999; stock increases by it.
 - Correction: the administrator enters the counted quantity (whole number 0–99999) and a mandatory reason (5–200 characters); the system stores the difference. Counted = current → "No change to record".
 - Every change is saved as a `stock_movements` row with user and time, in the same transaction as the stock update.
+- The correction form carries the stock it displayed. If the stock changed before saving (e.g. a shipment), nothing is
+  saved: "Stock changed since you opened this form (now N). Please recount." (ADR-010)
 - The stock page shows the medication's movement history (newest first): date, type, quantity, reason or order number, user.
 
 ### M9 — Staff sign in and see only their screens (Must)
@@ -292,6 +302,15 @@ Resolved open questions (interview, 12 Nov 2026):
 Other decisions: pharmacist can close any open order with a reason (new status `closed`); medication
 identity is locked once used; version check on every order action; user re-checked on every request.
 
+Catalog and stock (M7, M8, S3), 20 Nov 2026: inactive medications are listed last with an "Inactive" label
+and are not counted in the Low/Out count; deliveries and corrections are allowed on inactive medications;
+name 1–100 characters, strength 1–40, minimum level 0–99999; deliveries have no reason field; after adding
+a medication the admin returns to the catalog; the stock page shows the full history; a correction is refused
+when the stock changed since the form was opened (ADR-010).
+21 Nov 2026: a medication edit is refused when another administrator saved it meanwhile (ADR-014); names
+and strengths are cleaned of Unicode whitespace and invisible characters (M7). The closed status, the order
+version check and `session_version` are recorded as ADR-011, ADR-012 and ADR-013.
+
 Known limitations (accepted for the MVP):
 
 - No login throttling or lockout. Brute-force protection is planned for v2 (e.g. a short block after
@@ -299,3 +318,11 @@ Known limitations (accepted for the MVP):
 - Double submit of a new order is reduced (button disabled + redirect) but not fully prevented.
 - An order left In preparation by an absent pharmacist keeps showing their name until someone acts on it.
 - Shelf stock shown to nurses can already be needed by orders ahead in the queue.
+- Stock is a PostgreSQL `INTEGER`. A delivery that would take a medication above 2,147,483,647 units fails
+  with a server error (HTTP 500) and saves nothing. That takes about 21,500 maximum deliveries (99,999 each)
+  of one medication, so it is not checked.
+- Medication names and strengths are not Unicode-normalised: the same accented letter typed in two ways
+  (e.g. "é" as one character or as "e" + accent) counts as different, so such a lookalike passes the duplicate
+  check. NFC normalisation (PHP `intl`) is planned for v2.
+- Demo accounts with a shared documented password are live on the FEUP server for grading. After grading:
+  reset all passwords or reload without seed users.
