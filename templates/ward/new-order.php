@@ -6,6 +6,7 @@
  * @var bool $isUrgent
  * @var string $urgentReason
  * @var array<string, string> $errors
+ * @var \PharmaFlow\Model\WardPumps $pumps F1: shown on lines of medications that need an infusion pump
  */
 use PharmaFlow\Model\Page;
 
@@ -23,7 +24,8 @@ foreach ($quantities as $id => $quantity) {
 ?>
 <?= partial('error-summary', ['errors' => $errors, 'fields' => $fields]) ?>
 
-<form id="new-order" method="post" action="<?= e(url('/ward/new-order.php')) ?>" novalidate>
+<form id="new-order" method="post" action="<?= e(url('/ward/new-order.php')) ?>" novalidate
+      data-equipment-message="<?= e($pumps->message()) ?>" data-equipment-state="<?= e($pumps->state->value) ?>">
     <?= csrf_field() ?>
     <div class="order-form">
         <section class="card" aria-labelledby="catalog-heading">
@@ -39,13 +41,17 @@ foreach ($quantities as $id => $quantity) {
                     <?php $name = $medication->displayName(); ?>
                     <li class="catalog__item" data-search="<?= e(mb_strtolower($medication->name)) ?>"
                         data-id="<?= e($medication->id) ?>" data-name="<?= e($name) ?>"
-                        data-stock="<?= e($medication->currentStock) ?>">
+                        data-stock="<?= e($medication->currentStock) ?>"
+                        <?= $medication->requiresEquipment !== null ? 'data-equipment="1"' : '' ?>>
                         <div class="catalog__info">
                             <span class="catalog__name"><?= e($name) ?></span>
                             <span class="catalog__stock">
                                 <?= partial('stock-badge', ['status' => $medication->stockStatus()]) ?>
                                 <span class="muted"><?= e($medication->currentStock) ?> in pharmacy stock</span>
                             </span>
+                            <?php if ($medication->requiresEquipment !== null): ?>
+                                <span class="catalog__equipment">Needs an infusion pump</span>
+                            <?php endif; ?>
                             <span class="catalog__in-order" hidden></span>
                         </div>
                         <div class="catalog__add">
@@ -82,6 +88,7 @@ foreach ($quantities as $id => $quantity) {
                         'medication' => $byId[$id] ?? null,
                         'quantity'   => $quantity,
                         'error'      => $errors["item.$id"] ?? null,
+                        'pumps'      => $pumps,
                     ]) ?>
                 <?php endforeach; ?>
             </ul>
@@ -119,6 +126,7 @@ foreach ($quantities as $id => $quantity) {
             <button type="button" class="button button--secondary order-line__remove">Remove</button>
         </div>
         <p class="order-line__warning" hidden></p>
+        <p class="equipment-status" hidden></p>
     </li>
 </template>
 <script src="<?= e(url('/assets/js/order-form.js')) ?>" defer></script>

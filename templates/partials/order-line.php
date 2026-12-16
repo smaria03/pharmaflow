@@ -6,6 +6,7 @@
  * @var \PharmaFlow\Model\Medication|null $medication null when the id is unknown
  * @var string $quantity as typed
  * @var string|null $error
+ * @var \PharmaFlow\Model\WardPumps|null $pumps F1: shown when the medication needs an infusion pump
  */
 use PharmaFlow\Service\OrderRules;
 
@@ -13,7 +14,9 @@ $name = $medication?->displayName() ?? "Unknown medication $id";
 $warning = $medication !== null && OrderRules::quantityError($quantity) === null
     ? OrderRules::stockWarning((int) $quantity, $medication->currentStock)
     : null;
-$describedBy = trim(($error !== null ? "item-$id-error " : '') . "item-$id-warning");
+$equipment = $medication?->requiresEquipment !== null ? ($pumps ?? null) : null;
+$describedBy = trim(($error !== null ? "item-$id-error " : '') . "item-$id-warning"
+    . ($equipment !== null ? " item-$id-equipment" : ''));
 ?>
 <li class="order-line" data-medication-id="<?= e($id) ?>" data-stock="<?= e($medication?->currentStock ?? 0) ?>">
     <div class="order-line__info">
@@ -37,4 +40,10 @@ $describedBy = trim(($error !== null ? "item-$id-error " : '') . "item-$id-warni
     <p class="order-line__warning" id="item-<?= e($id) ?>-warning" <?= $warning === null ? 'hidden' : '' ?>>
         <?= e($warning ?? '') ?>
     </p>
+    <?php if ($equipment !== null): ?>
+        <p class="equipment-status equipment-status--<?= e($equipment->state->value) ?>"
+           id="item-<?= e($id) ?>-equipment"><?= e($equipment->message()) ?></p>
+    <?php else: ?>
+        <p class="equipment-status" hidden></p>
+    <?php endif; ?>
 </li>

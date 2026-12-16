@@ -347,6 +347,9 @@ input:disabled, select:disabled { background-color: var(--color-bg); color: var(
 .badge--in_stock       { background: var(--badge-instock-bg);   color: var(--badge-instock-fg); }
 .badge--inactive       { background: var(--badge-closed-bg);    color: var(--badge-closed-fg); }
 .badge--active         { background: var(--badge-instock-bg);   color: var(--badge-instock-fg); }
+/* A3 F3: pump availability from MedAsset */
+.badge--available      { background: var(--badge-instock-bg);   color: var(--badge-instock-fg); }
+.badge--unavailable    { background: var(--badge-warning-bg);   color: var(--badge-warning-fg); }
 
 /* Tables scroll inside their own box, never the page (NF4) */
 .table-wrap { overflow-x: auto; position: relative; }   /* contains .visually-hidden headers */
@@ -612,3 +615,15 @@ tbody th { font-size: var(--font-size); color: var(--color-text); }
 }
 .pagination__button:hover, .pagination__button:focus-visible { text-decoration: underline; }
 .pagination__button[aria-disabled="true"] { color: var(--color-text-muted); font-weight: 400; text-decoration: none; cursor: default; }
+
+/* MedAsset equipment (A3: F1 New order lines, F3 Ward equipment; ADR-019). The message always carries its
+   meaning in text (✓ / ⚠ / words); colour is only a second cue. "Unknown" is deliberately neutral. */
+.catalog__equipment { font-size: var(--font-size-small); color: var(--color-text-muted); }
+.equipment-status { margin: var(--space-1) 0 0; font-size: var(--font-size-small); font-weight: 600; }
+.order-line .equipment-status { flex-basis: 100%; margin: 0; }
+.equipment-status--available      { color: var(--badge-sent-fg); }
+.equipment-status--none_available { color: var(--badge-warning-fg); }
+.equipment-status--not_registered,
+.equipment-status--unknown        { color: var(--color-text-muted); font-weight: 400; }
+.ward-equipment .equipment-status { margin: 0 0 var(--space-3); font-size: inherit; }
+.ward-equipment__source { margin: var(--space-3) 0 0; font-size: var(--font-size-small); }

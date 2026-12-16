@@ -17,5 +17,13 @@ return [
             'medasset' => '',
         ],
     ],
+    // PharmaFlow as MedAsset's client (E1: F1, F3). Locally: the stub (tests/stub/medasset.php, started by Playwright)
+    // with 'base_url' => 'http://127.0.0.1:8090/api/v1', 'api_key' => 'stub-key-for-tests-0123456789abcdef'.
+    // FEUP: https://gnomo.fe.up.pt/~up202400750/medasset/api/v1 and the key Iara issued (never committed).
+    'medasset' => [
+        'base_url'   => '',
+        'api_key'    => '',
+        'timeout_ms' => 3000,   // INTEGRATION_SPEC 4.5: callers give up after 3 s
+    ],
 ];
 

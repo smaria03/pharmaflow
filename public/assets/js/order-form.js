@@ -2,6 +2,8 @@
 // live stock warning, and disable Submit after the first click. The server re-checks everything.
 // Every Add/Remove is confirmed: a polite live region, "N in your order" on the catalog item, and on
 // narrow screens a sticky "Your order (N)" link, because the order is far below the catalog (UX review #3).
+// F1 (ADR-019): lines of medications that need an infusion pump show the ward's pumps, from data-equipment-*
+// on the form (rendered by the server, which asked MedAsset once); the message is also announced.
 (function () {
   'use strict';
 
@@ -87,6 +89,14 @@
     warning.id = 'item-' + id + '-warning';
     input.setAttribute('aria-describedby', warning.id);
     line.querySelector('.order-line__remove').setAttribute('aria-label', 'Remove ' + name);
+    if (item.dataset.equipment) {
+      const equipment = line.querySelector('.equipment-status');
+      equipment.id = 'item-' + id + '-equipment';
+      equipment.textContent = form.dataset.equipmentMessage;
+      equipment.classList.add('equipment-status--' + form.dataset.equipmentState);
+      equipment.hidden = false;
+      input.setAttribute('aria-describedby', warning.id + ' ' + equipment.id);
+    }
     lines.appendChild(line);
     return line;
   }
@@ -142,7 +152,8 @@
       updateWarning(line);
       updateEmpty();
       const name = item.dataset.name;
-      announce((existing ? 'Updated ' + name + ' to ' + quantity : 'Added ' + name + ' × ' + quantity) + '. ' + countText());
+      const equipment = item.dataset.equipment ? ' ' + form.dataset.equipmentMessage + '.' : '';
+      announce((existing ? 'Updated ' + name + ' to ' + quantity : 'Added ' + name + ' × ' + quantity) + '.' + equipment + ' ' + countText());
       return;
     }
     const removeButton = event.target.closest('.order-line__remove');

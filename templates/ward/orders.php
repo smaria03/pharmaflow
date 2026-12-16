@@ -5,6 +5,7 @@
  * @var string $listHtml already-escaped HTML from partials/ward-order-list.php
  * @var string $version  fragment_version($listHtml)
  * @var \PharmaFlow\Model\WardOrderFilter $filter
+ * @var \PharmaFlow\Model\WardPumps $pumps F3: the ward's infusion pumps from MedAsset, outside the polled area
  */
 use PharmaFlow\Model\WardOrderFilter;
 use PharmaFlow\Model\WardStatusFilter;
@@ -39,5 +40,7 @@ use PharmaFlow\Model\WardStatusFilter;
     <div id="ward-orders" data-poll data-version="<?= e($version) ?>"
          data-poll-login="<?= e(url('/login.php')) ?>"><?= $listHtml ?></div>
 </section>
+
+<?= partial('ward-equipment', ['pumps' => $pumps]) ?>
 
 <script src="<?= e(url('/assets/js/poll.js')) ?>" defer></script>

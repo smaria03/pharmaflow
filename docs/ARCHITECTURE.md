@@ -33,6 +33,9 @@ MedAsset ──HTTPS + X-API-Key──▶ public/api/v1/index.php (REST entry po
                                    ▼
                                 src/Service/EquipmentDemandService ──▶ src/Repository/EquipmentDemandRepository
 
+public/ward/new-order.php, orders.php ──▶ src/Service/EquipmentService ──▶ src/Integration/MedAssetClient
+                                            ──HTTPS + X-API-Key, 3 s──▶ MedAsset E1 GET /equipment (F1, F3)
+
 public/*.php ──render──▶ templates/*.php (HTML, escaped output)
 public/assets/js/poll.js ──every 4 s──▶ same page with ?fragment=1 ──▶ swaps the list HTML
 ```
@@ -78,6 +81,7 @@ pharmaflow/
 │   ├── TemporaryPasswordSession.php  carries a temporary password to the account page: once, 60 s (ADR-015)
 │   ├── UnknownDepartmentException.php  department code no ward has (E3 404, ADR-019)
 │   ├── Api/                  ApiKey (X-API-Key check), JsonResponse (JSON + error shape)
+│   ├── Integration/          MedAssetClient (E1 over curl; Model objects or MedAssetUnavailableException)
 │   ├── SessionEndedException.php  account changed by an admin since the session started (ADR-013)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
@@ -85,9 +89,10 @@ pharmaflow/
 │   │                         lists (S4, S5): Page (one page, SIZE = 10), CatalogFilter, UserFilter, StockFilter,
 │   │                         ActiveFilter, SearchText, CatalogPage, AccountsPage; WardOrderFilter, WardStatusFilter (S6);
 │   │                         OrderEventKind (status | stop_preparing, ADR-018)
-│   │                         A3: EquipmentType, EquipmentDemand, DepartmentDemand, DemandLine (E3 response)
+│   │                         A3: EquipmentType, EquipmentDemand, DepartmentDemand, DemandLine (E3 response);
+│   │                         Equipment, WardPumps, PumpState (F1/F3: a ward's pumps and the message)
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
-│   │                         MedicationService, UserService, EquipmentDemandService (E3); pure input rules: OrderRules, ShipmentRules,
+│   │                         MedicationService, UserService, EquipmentDemandService (E3), EquipmentService (F1/F3); pure input rules: OrderRules, ShipmentRules,
 │   │                         MedicationRules, StockRules, UserRules, PasswordPolicy
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
 │                             OrderRepository, ShipmentRepository, StockMovementRepository,

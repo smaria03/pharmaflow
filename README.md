@@ -49,6 +49,9 @@ All use the password `PharmaFlow2026!`
    (`php -r 'echo bin2hex(random_bytes(24));'`) and give it to Iara privately. Check:
    `curl -H "X-API-Key: <key>" "https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/api/v1/equipment-demand?type=infusion_pump"`
    returns JSON, and the same URL without the header returns `401`.
+6. A3 F1/F3: set `medasset.base_url` (`https://gnomo.fe.up.pt/~up202400750/medasset/api/v1`) and `medasset.api_key`
+   (the key Iara issued) in `config.local.php`. Locally they point at the stub (see `config.example.php`), which
+   `npx playwright test` starts on :8090.
 
 > **Note:** Demo accounts with a shared documented password are live on the FEUP server for grading.
 > After grading: reset all passwords or reload without seed users.

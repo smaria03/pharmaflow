@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-// Screen 3: New order (M1, S1).
+// Screen 3: New order (M1, S1). F1: pump-dependent lines show the ward's infusion pumps from MedAsset (ADR-019).
 
 require __DIR__ . '/../../src/bootstrap.php';
 
 use PharmaFlow\Auth;
 use PharmaFlow\Model\Role;
+use PharmaFlow\Service\EquipmentService;
 use PharmaFlow\Service\OrderService;
 use PharmaFlow\ValidationException;
 
@@ -43,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 render('ward/new-order', [
     'title'        => 'New order',
     'user'         => $user,
+    'pumps'        => (new EquipmentService())->wardPumps($user),   // at most 3 s; never blocks the order
     'catalog'      => $orders->catalog(array_keys($quantities)),
     'quantities'   => $quantities,
     'isUrgent'     => $isUrgent,

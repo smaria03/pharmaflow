@@ -11,6 +11,7 @@ require __DIR__ . '/../../src/bootstrap.php';
 use PharmaFlow\Auth;
 use PharmaFlow\Model\Role;
 use PharmaFlow\Model\WardOrderFilter;
+use PharmaFlow\Service\EquipmentService;
 use PharmaFlow\Service\OrderService;
 
 $user = Auth::requireRole(Role::Nurse);
@@ -44,4 +45,6 @@ render('ward/orders', [
     'listHtml' => $listHtml,
     'version'  => $version,
     'filter'   => $filter,
+    // F3 (ADR-019): only on a full page load, never in the 4-second poll above
+    'pumps'    => (new EquipmentService())->wardPumps($user),
 ]);

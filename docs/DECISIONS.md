@@ -256,8 +256,23 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   - **PharmaFlow as caller (F1, F3)** calls MedAsset on the server when the page renders, with a 3 s timeout. Any
     failure (timeout, network, 401, 5xx, unexpected JSON) shows "Equipment status unavailable right now" and is
     logged without the key. Ordering is never blocked by MedAsset.
+  - **`src/Integration/MedAssetClient`** sits where a repository would, but over HTTPS: no rules, Model objects
+    out, `MedAssetUnavailableException` for every failure. https only (plain http just for the local stub on
+    127.0.0.1/localhost, so the key is never sent unencrypted), no redirects, 1 MB cap, TLS verified, timeout clamped
+    to 0.5–5 s, at most 100 devices and only those of the requested department and type; a missing curl extension
+    also gives the neutral message (security review A3). Only a 404 with code `unknown_department` means "no equipment registered"; any other 404 (e.g. a
+    wrong base URL) counts as unavailable. Counts are taken from the listed devices of type `infusion_pump`, not
+    from `counts`, so the message stays right even if MedAsset ignored `?type=`.
+  - **One E1 call per page**, never in the 4-second polls: F3's panel is rendered only on a full load of My ward's
+    orders. New order puts the message in `data-equipment-*` and `order-form.js` copies it onto new pump lines.
+  - **Tests use a stub** (`tests/stub/medasset.php`) whose answer depends on the department, so every case is
+    reachable with a seeded nurse: ICU available, ONC none, IM 404, PED empty, SURG 500, CARD bad JSON; a
+    `SLOW` code that no ward has answers after 5 s (client test only: `php -S` serves one request at a time, so a
+    slow answer for a real ward would stall every parallel e2e test; LESSONS.md).
 - **Consequences:** a slow MedAsset can delay the New order page by up to 3 s. That is accepted for the MVP,
   because it needs no extra endpoint or JavaScript. The API is read-only and has no rate limit; it is
   server-to-server, so there is no CORS. Contract tests: `Unit/Model/EquipmentDemandTest` (the documented example),
   `Unit/Api/ApiKeyTest`, `Integration/EquipmentDemandServiceTest`, `e2e/api-equipment-demand` (real HTTP: shape,
-  401, 400, 404, 405).
+  401, 400, 404, 405). Client side: `Unit/Integration/MedAssetParseTest` (the documented E1 example),
+  `Unit/Model/WardPumpsTest`, `Integration/MedAssetClientTest` and `Integration/EquipmentServiceTest` (stub),
+  `e2e/equipment`.
