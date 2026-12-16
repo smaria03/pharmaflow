@@ -192,10 +192,10 @@ Chrome device toolbar at 360 × 740, or a real Android phone. Repeat for each ro
 
 | Item | Value |
 |------|-------|
-| Server URL | |
-| Commit tested | |
-| Desktop Chrome version | |
+| Server URL | https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/ |
+| Commit tested | de9299d (last app change; later commits are docs only) |
+| Desktop Chrome version | Not used (tested in Safari) |
 | Safari version (macOS) | |
 | iPhone model and iOS version | |
 | Android phone (if used) | |
-| Tested by | |
+| Tested by | Maria Silaghi |
