@@ -46,7 +46,7 @@ final class UserServiceTest extends DatabaseTestCase
     {
         $names = array_map(static fn ($w): string => $w->name, $this->service->wards($this->admin));
         $this->assertSame('Cardiology', $names[0]);
-        $this->assertCount(8, $names);
+        $this->assertCount(9, $names);   // A3: + Emergency
     }
 
     public function testCreateNurseStoresAccountThatMustChangeItsTemporaryPassword(): void

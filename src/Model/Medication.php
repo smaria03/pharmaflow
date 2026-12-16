@@ -15,6 +15,7 @@ final class Medication
         public readonly int $minStock,
         public readonly int $currentStock,
         public readonly bool $isActive,
+        public readonly ?EquipmentType $requiresEquipment = null,   // A3: e.g. an infusion pump (seed only)
     ) {
     }
 

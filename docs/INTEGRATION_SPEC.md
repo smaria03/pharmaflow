@@ -19,7 +19,7 @@ Out of scope: shared accounts, patient data, syncing catalogs or users, other eq
 
 | System | Owner | API base URL | Repository (private) |
 |--------|-------|--------------|----------------------|
-| PharmaFlow | Maria | `https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/api/v1` | github.com/ssmaria03/pharmaflow |
+| PharmaFlow | Maria | `https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/api/v1` | github.com/smaria03/pharmaflow |
 | MedAsset | Iara | `https://gnomo.fe.up.pt/~up202400750/medasset/api/v1` | github.com/iaraalexandra60-alt/MedAsset |
 
 Verified by Iara: the FEUP server supports URL rewriting, custom HTTP headers and outgoing HTTPS requests.

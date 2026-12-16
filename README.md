@@ -45,6 +45,10 @@ All use the password `PharmaFlow2026!`
 2. Upload the project (without `vendor/`, `node_modules/`, `tests/`) to `~/public_html/pharmaflow/`.
 3. Create `config.local.php` on the server with `env => 'prod'` and the FEUP database credentials.
 4. Check that `src/`, `templates/`, `db/` and `config.local.php` return 403 in the browser.
+5. A3 (MedAsset): set `api.inbound_keys.medasset` in `config.local.php` to a new key
+   (`php -r 'echo bin2hex(random_bytes(24));'`) and give it to Iara privately. Check:
+   `curl -H "X-API-Key: <key>" "https://gnomo.fe.up.pt/~up202603524/pharmaflow/public/api/v1/equipment-demand?type=infusion_pump"`
+   returns JSON, and the same URL without the header returns `401`.
 
 > **Note:** Demo accounts with a shared documented password are live on the FEUP server for grading.
 > After grading: reset all passwords or reload without seed users.

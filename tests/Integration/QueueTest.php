@@ -56,8 +56,8 @@ final class QueueTest extends DatabaseTestCase
 
     public function testSeedQueueIsUrgentFirstThenOldestFirstAndHidesFinishedOrders(): void
     {
-        // 1006 urgent; 1002 partially sent keeps its original (oldest) place; 1001 is sent.
-        $this->assertSame([1006, 1002, 1003, 1004, 1005], $this->ids());
+        // 1006 and 1008 urgent (oldest first); 1002 partially sent keeps its original (oldest) place; 1001 is sent.
+        $this->assertSame([1006, 1008, 1002, 1003, 1004, 1005], $this->ids());
     }
 
     public function testEntryHasWardReceivedTimeItemCountUrgentFlagAndStatus(): void
@@ -111,7 +111,7 @@ final class QueueTest extends DatabaseTestCase
         $normal = $orders->submit($nurse, [1 => '10'], false, '');
         $urgent = $orders->submit($nurse, [4 => '5'], true, 'Patient deteriorating');
 
-        $this->assertSame([1006, $urgent, 1002, 1003, 1004, 1005, $normal], $this->ids());
+        $this->assertSame([1006, 1008, $urgent, 1002, 1003, 1004, 1005, $normal], $this->ids());
         $this->assertSame(1, $this->entry($normal)->itemCount);
     }
 
@@ -120,7 +120,7 @@ final class QueueTest extends DatabaseTestCase
         $this->setStatus(1004, OrderStatus::Closed);
         $this->setStatus(1005, OrderStatus::Cancelled);
         $this->setStatus(1002, OrderStatus::Sent);
-        $this->assertSame([1006, 1003], $this->ids());
+        $this->assertSame([1006, 1008, 1003], $this->ids());
     }
 
     public function testEmptyQueue(): void

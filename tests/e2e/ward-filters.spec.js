@@ -52,6 +52,7 @@ test('S6: the auto-refresh keeps the filter; a shipment appears in the filtered 
   // nurse.sur02 orders; the order starts as Submitted, so a "Sent" filter hides it
   await signIn(page, 'nurse.sur02');
   await page.goto('/ward/new-order.php');
+  await page.getByLabel('Search medications').fill('Paracetamol');   // page 2 of the catalog since A3
   await page.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();
   await page.getByRole('button', { name: 'Submit order' }).click();
   const id = Number(new URL(page.url()).searchParams.get('id'));

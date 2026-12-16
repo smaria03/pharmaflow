@@ -67,6 +67,7 @@ test('#28: Confirm shipment and Close order go back to the queue; Start preparin
   const ids = [];
   for (let i = 0; i < 2; i++) {
     await nurse.goto('/ward/new-order.php');
+    await nurse.getByLabel('Search medications').fill('Paracetamol');   // page 2 of the catalog since A3
     await nurse.getByLabel('Quantity for Paracetamol 500 mg tablet', { exact: true }).fill('2');
     await nurse.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();
     await nurse.getByRole('button', { name: 'Submit order' }).click();

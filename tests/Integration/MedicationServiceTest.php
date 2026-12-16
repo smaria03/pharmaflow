@@ -164,7 +164,7 @@ final class MedicationServiceTest extends ShipmentTestCase
     public function testCatalogListsOutOfStockThenLowThenTheRestAlphabeticallyAndInactiveLast(): void
     {
         $this->assertSame(
-            [3, 2, 9, 12, 6, 4, 8, 7, 11, 1, 10, 5, 13, 14],
+            [3, 2, 9, 12, 6, 15, 4, 16, 8, 7, 11, 1, 10, 5, 13, 14],   // A3: + Heparin 15, Insulin 16
             array_map(fn (Medication $m) => $m->id, $this->medications->catalog($this->admin))
         );
     }

@@ -4,9 +4,11 @@
 
 BEGIN;
 
-INSERT INTO wards (id, name) VALUES
-  (1, 'Internal Medicine'), (2, 'Surgery'), (3, 'ICU'), (4, 'Oncology'),
-  (5, 'Pediatrics'), (6, 'Cardiology'), (7, 'Orthopedics'), (8, 'Neurology');
+-- unit_code: department codes shared with MedAsset (docs/INTEGRATION_SPEC.md 3.1)
+INSERT INTO wards (id, name, unit_code) VALUES
+  (1, 'Internal Medicine', 'IM'), (2, 'Surgery', 'SURG'), (3, 'ICU', 'ICU'), (4, 'Oncology', 'ONC'),
+  (5, 'Pediatrics', 'PED'), (6, 'Cardiology', 'CARD'), (7, 'Orthopedics', 'ORTH'), (8, 'Neurology', 'NEURO'),
+  (9, 'Emergency', 'ED');
 
 INSERT INTO users (id, username, password_hash, role, ward_id, is_active, must_change_password) VALUES
   (1, 'admin.01',    '$2y$12$oW83OikKD6kyvJLwLNdfruTHyUBf.xJmPKXjjep7dRzo6R6tet6Le', 'admin',      NULL, TRUE,  FALSE),
@@ -34,7 +36,12 @@ INSERT INTO medications (id, name, strength, form, min_stock, current_stock, is_
   (11, 'Ondansetron',                 '4 mg/2 ml',       'ampoule',  30,  60, TRUE),
   (12, 'Amoxicillin + clavulanic acid','875 mg + 125 mg','tablet',   60, 150, TRUE),
   (13, 'Vancomycin',                  '1 g',             'vial',     15,  22, TRUE),
-  (14, 'Ranitidine',                  '150 mg',          'tablet',    0,   0, FALSE);
+  (14, 'Ranitidine',                  '150 mg',          'tablet',    0,   0, FALSE),
+  (15, 'Heparin',                     '25,000 IU/5 ml',  'vial',     10,  30, TRUE),
+  (16, 'Insulin',                     '100 IU/ml',       'vial',     10,  25, TRUE);
+
+-- A3: medications given with an infusion pump (INTEGRATION_SPEC 3.3, set explicitly per medication)
+UPDATE medications SET requires_equipment = 'infusion_pump' WHERE id IN (3, 5, 13, 15, 16);
 
 INSERT INTO orders (id, ward_id, created_by, status, is_urgent, urgent_reason, created_at, updated_at) VALUES
   (1001, 1, 4, 'sent',           FALSE, NULL, now() - interval '6 hours',    now() - interval '5 hours 15 minutes'),
@@ -44,6 +51,10 @@ INSERT INTO orders (id, ward_id, created_by, status, is_urgent, urgent_reason, c
   (1005, 5, 8, 'submitted',      FALSE, NULL, now() - interval '40 minutes', now() - interval '25 minutes'),
   (1006, 1, 4, 'submitted',      TRUE,  'Post-op patient, next dose due within the hour',
                                               now() - interval '10 minutes', now() - interval '10 minutes'),
+  -- A3 demo: an urgent IV order in ICU; with #1003 (ICU) and #1002 (Oncology) the equipment demand (E3)
+  -- is exactly the example in docs/INTEGRATION_SPEC.md section 5
+  (1008, 3, 6, 'submitted',      TRUE,  'Septic shock, fluid resuscitation started',
+                                              now() - interval '5 minutes',  now() - interval '5 minutes'),
   -- closed after a partial shipment (M4): the ward sees "Closed – not fully supplied" and 6 "Not supplied"
   (1007, 2, 5, 'closed',         FALSE, NULL, now() - interval '1 day 4 hours', now() - interval '1 day 2 hours');
 
@@ -54,7 +65,8 @@ INSERT INTO order_items (id, order_id, medication_id, qty_ordered) VALUES
   (11, 1004, 1, 40), (12, 1004, 4, 30), (13, 1004, 12, 20),
   (14, 1005, 10, 4),
   (15, 1006, 1, 40), (16, 1006, 2, 20),
-  (17, 1007, 3, 10), (18, 1007, 5, 10);
+  (17, 1007, 3, 10), (18, 1007, 5, 10),
+  (19, 1008, 5, 20);
 
 INSERT INTO shipments (id, order_id, sent_by, sent_at) VALUES
   (1, 1001, 2, now() - interval '5 hours 15 minutes'),
@@ -82,6 +94,8 @@ INSERT INTO stock_movements (medication_id, user_id, type, quantity, reason, shi
   (11, 1, 'correction',  60, 'Opening stock count', NULL, now() - interval '2 days'),
   (12, 1, 'correction', 150, 'Opening stock count', NULL, now() - interval '2 days'),
   (13, 1, 'correction',  22, 'Opening stock count', NULL, now() - interval '2 days'),
+  (15, 1, 'correction',  30, 'Opening stock count', NULL, now() - interval '2 days'),
+  (16, 1, 'correction',  25, 'Opening stock count', NULL, now() - interval '2 days'),
   -- supplier delivery yesterday
   (1,  1, 'delivery',   200, NULL, NULL, now() - interval '1 day'),
   (3,  1, 'delivery',    20, NULL, NULL, now() - interval '1 day'),
@@ -107,6 +121,7 @@ INSERT INTO order_events (order_id, user_id, status, note, created_at) VALUES
   (1005, 8, 'submitted',      NULL, now() - interval '40 minutes'),
   (1005, 3, 'in_preparation', NULL, now() - interval '30 minutes'),
   (1006, 4, 'submitted',      'Urgent', now() - interval '10 minutes'),
+  (1008, 6, 'submitted',      'Urgent', now() - interval '5 minutes'),
   (1007, 5, 'submitted',      NULL, now() - interval '1 day 4 hours'),
   (1007, 2, 'in_preparation', NULL, now() - interval '1 day 3 hours 30 minutes'),
   (1007, 2, 'partially_sent', NULL, now() - interval '1 day 3 hours'),

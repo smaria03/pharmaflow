@@ -1,0 +1,11 @@
+# A3 REST API (ADR-019): every /api/v1/<resource> request goes to index.php, which authenticates and routes.
+# Works under ~user/ without a hard-coded RewriteBase: BASE is computed from the request URL
+# (the same technique as Symfony's public/.htaccess). mod_rewrite on gnomo: verified by Iara (INTEGRATION_SPEC 2).
+Options -MultiViews
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
+    RewriteRule .* - [E=BASE:%1]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ %{ENV:BASE}/index.php [L]
+</IfModule>

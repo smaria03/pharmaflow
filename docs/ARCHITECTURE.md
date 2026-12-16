@@ -29,6 +29,10 @@ Browser ──HTTP──▶ public/*.php (page = controller)
 
 src/Model/* (enums + entities) is used by every layer above the database and depends on nothing.
 
+MedAsset ──HTTPS + X-API-Key──▶ public/api/v1/index.php (REST entry point, ADR-019: key check, route, JSON)
+                                   ▼
+                                src/Service/EquipmentDemandService ──▶ src/Repository/EquipmentDemandRepository
+
 public/*.php ──render──▶ templates/*.php (HTML, escaped output)
 public/assets/js/poll.js ──every 4 s──▶ same page with ?fragment=1 ──▶ swaps the list HTML
 ```
@@ -57,6 +61,7 @@ pharmaflow/
 │   ├── index.php             redirects to the role's home
 │   ├── login.php  logout.php  change-password.php
 │   ├── ward/                 new-order.php, orders.php, order.php
+│   ├── api/v1/               index.php + .htaccess: REST API for MedAsset (E3, ADR-019); JSON, no session
 │   ├── pharmacy/             queue.php, order.php
 │   ├── admin/                medications.php, medication-edit.php, stock.php, users.php, user-edit.php
 │   └── assets/
@@ -71,6 +76,8 @@ pharmaflow/
 │   ├── StaleOrderException.php  order changed since the form was opened (version or status, SPEC section 6)
 │   ├── StaleMedicationException.php  medication changed since the edit form was opened (ADR-014)
 │   ├── TemporaryPasswordSession.php  carries a temporary password to the account page: once, 60 s (ADR-015)
+│   ├── UnknownDepartmentException.php  department code no ward has (E3 404, ADR-019)
+│   ├── Api/                  ApiKey (X-API-Key check), JsonResponse (JSON + error shape)
 │   ├── SessionEndedException.php  account changed by an admin since the session started (ADR-013)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
@@ -78,11 +85,13 @@ pharmaflow/
 │   │                         lists (S4, S5): Page (one page, SIZE = 10), CatalogFilter, UserFilter, StockFilter,
 │   │                         ActiveFilter, SearchText, CatalogPage, AccountsPage; WardOrderFilter, WardStatusFilter (S6);
 │   │                         OrderEventKind (status | stop_preparing, ADR-018)
+│   │                         A3: EquipmentType, EquipmentDemand, DepartmentDemand, DemandLine (E3 response)
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
-│   │                         MedicationService, UserService; pure input rules: OrderRules, ShipmentRules,
+│   │                         MedicationService, UserService, EquipmentDemandService (E3); pure input rules: OrderRules, ShipmentRules,
 │   │                         MedicationRules, StockRules, UserRules, PasswordPolicy
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
-│                             OrderRepository, ShipmentRepository, StockMovementRepository
+│                             OrderRepository, ShipmentRepository, StockMovementRepository,
+│                             EquipmentDemandRepository (E3)
 ├── templates/
 │   ├── layout.php            top bar, role navigation, flash messages
 │   ├── partials/             status-badge.php, stock-badge.php, field-error.php, ...

@@ -17,8 +17,25 @@ final class WardRepository
     /** @return list<Ward> by name */
     public function all(): array
     {
-        $rows = $this->pdo->query('SELECT id, name FROM wards ORDER BY name')->fetchAll();
-        return array_map(static fn (array $r): Ward => new Ward((int) $r['id'], (string) $r['name']), $rows);
+        $rows = $this->pdo->query('SELECT id, name, unit_code FROM wards ORDER BY name')->fetchAll();
+        return array_map(self::map(...), $rows);
+    }
+
+    public function findById(int $id): ?Ward
+    {
+        $stmt = $this->pdo->prepare('SELECT id, name, unit_code FROM wards WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : self::map($row);
+    }
+
+    /** A3: by the department code shared with MedAsset; exact, case-sensitive match. */
+    public function findByUnitCode(string $code): ?Ward
+    {
+        $stmt = $this->pdo->prepare('SELECT id, name, unit_code FROM wards WHERE unit_code = :code');
+        $stmt->execute(['code' => $code]);
+        $row = $stmt->fetch();
+        return $row === false ? null : self::map($row);
     }
 
     public function exists(int $id): bool
@@ -26,5 +43,11 @@ final class WardRepository
         $stmt = $this->pdo->prepare('SELECT 1 FROM wards WHERE id = :id');
         $stmt->execute(['id' => $id]);
         return $stmt->fetchColumn() !== false;
+    }
+
+    /** @param array<string, mixed> $r */
+    private static function map(array $r): Ward
+    {
+        return new Ward((int) $r['id'], (string) $r['name'], (string) $r['unit_code']);
     }
 }

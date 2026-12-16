@@ -85,6 +85,7 @@ for (const [username, paths] of Object.entries(PAGES)) {
 test('#31: the new order form, with a line in "Your order"', async ({ page }) => {
   await signIn(page, 'nurse.im01');
   await page.goto('/ward/new-order.php');
+  await page.getByLabel('Search medications').fill('Paracetamol');   // page 2 of the catalog since A3
   await page.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();
   expect(await rowProblems(page)).toEqual([]);
 });

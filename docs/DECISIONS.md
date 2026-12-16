@@ -233,3 +233,31 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   `Unit/Model/OrderEventTest`, `Integration/PreparingTest`, `Integration/SchemaEnumTest` (kind) and
   `e2e/preparing` (disabled button and hint, crafted POST refused, stop and start again, stale stop refused).
 
+## ADR-019 — Integration with MedAsset over REST only; one API entry point; server-side calls that degrade
+- **Date:** 2026-12-16 · **Status:** Accepted (Assignment 3; contract: `docs/INTEGRATION_SPEC.md` v1.0)
+- **Context:** PharmaFlow and MedAsset (Iara) must cooperate on infusion pumps: nurses see whether a pump is
+  available (F1, F3), and MedAsset's manager sees how many open orders need one (F2). Both apps stay independent,
+  on different FEUP accounts and databases, and are built and tested separately.
+- **Decision:**
+  - **REST only, no shared database.** Each side calls the other's versioned JSON API (`/api/v1/`). Departments
+    are matched by a shared code (`wards.unit_code`), not by names or ids, so neither app imports the other's data.
+  - **One API entry point: `public/api/v1/index.php`** (+ `.htaccess` rewrite; the PHP dev server falls back to it).
+    It is a deliberate, small exception to ADR-003 (no router): a table of resource → method, because REST paths
+    have no `.php`. It plays the role of a page: authenticate, read input, call one service method, send JSON.
+    `PHARMAFLOW_API` makes `bootstrap.php` skip the session and answer uncaught errors with the JSON
+    `500 internal_error` (never a stack trace).
+  - **Authentication:** `X-API-Key`, compared in constant time (`hash_equals`) against the keys in
+    `config.local.php` (`api.inbound_keys`). Keys shorter than 32 characters count as not configured, so an empty
+    placeholder never opens the API. The key is checked before routing, so nothing is revealed without it. Keys are
+    never accepted in the query string (they would end up in access logs).
+  - **E3 lives in the normal layers:** `EquipmentDemandService` (parameter rules, unknown department) →
+    `EquipmentDemandRepository` (one prepared query over `order_item_progress`) → Model `EquipmentDemand`,
+    `DepartmentDemand`, `DemandLine`, whose `toArray()` is the documented JSON shape.
+  - **PharmaFlow as caller (F1, F3)** calls MedAsset on the server when the page renders, with a 3 s timeout. Any
+    failure (timeout, network, 401, 5xx, unexpected JSON) shows "Equipment status unavailable right now" and is
+    logged without the key. Ordering is never blocked by MedAsset.
+- **Consequences:** a slow MedAsset can delay the New order page by up to 3 s. That is accepted for the MVP,
+  because it needs no extra endpoint or JavaScript. The API is read-only and has no rate limit; it is
+  server-to-server, so there is no CORS. Contract tests: `Unit/Model/EquipmentDemandTest` (the documented example),
+  `Unit/Api/ApiKeyTest`, `Integration/EquipmentDemandServiceTest`, `e2e/api-equipment-demand` (real HTTP: shape,
+  401, 400, 404, 405).

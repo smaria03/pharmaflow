@@ -24,6 +24,7 @@ async function pageAs(browser, username) {
 async function newOrder(browser) {
   const nurse = await pageAs(browser, 'nurse.sur02');
   await nurse.goto('/ward/new-order.php');
+  await nurse.getByLabel('Search medications').fill('Paracetamol');   // page 2 of the catalog since A3
   await nurse.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();
   await nurse.getByRole('button', { name: 'Submit order' }).click();
   const id = Number(new URL(nurse.url()).searchParams.get('id'));

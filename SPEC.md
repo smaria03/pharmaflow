@@ -76,9 +76,9 @@ Full definition with all constraints: `db/schema.sql`. Demo data: `db/seed.sql`.
 
 | Table            | Purpose                                         | Key relationships                                  |
 |------------------|-------------------------------------------------|----------------------------------------------------|
-| wards            | Hospital wards                                  | –                                                  |
+| wards            | Hospital wards; `unit_code` = department code shared with MedAsset (A3) | –                      |
 | users            | Staff accounts, role, active flag, session_version | ward_id → wards (required for nurses only)      |
-| medications      | Catalog + cached current_stock + min_stock      | –                                                  |
+| medications      | Catalog + cached current_stock + min_stock; `requires_equipment` (A3) | –                    |
 | orders           | A ward's request; status, urgent flag + reason; updated_at = version | ward_id → wards, created_by → users |
 | order_items      | Medication and quantity ordered                 | order_id → orders, medication_id → medications     |
 | shipments        | One per "Confirm shipment"                      | order_id → orders, sent_by → users                 |
@@ -102,6 +102,16 @@ Invariants (enforced by the database where possible, otherwise by the service la
 - Once a medication appears in any order item or stock movement, its name, strength and form can't change (M7).
 - Nothing is ever deleted: users and medications are deactivated, orders are cancelled or closed.
 - Order numbers are shown as `#` + `orders.id`; the sequence starts at 1001.
+
+Integration with MedAsset (Assignment 3, `docs/INTEGRATION_SPEC.md`, ADR-019):
+
+- `wards.unit_code`: required, unique, upper case (`^[A-Z]{2,10}$`): IM, SURG, ICU, ONC, PED, CARD, ORTH, NEURO,
+  and ED for the Emergency ward added in A3. The REST APIs only use these codes, never ward names or ids.
+- `medications.requires_equipment`: NULL, or `infusion_pump` (`Model\EquipmentType`). Set in `db/seed.sql` for
+  Ceftriaxone 1 g, Vancomycin 1 g, Sodium chloride 0.9% 500 ml, Heparin 25,000 IU/5 ml and Insulin 100 IU/ml
+  (the last two added in A3). Not editable in the admin catalog yet (Planned).
+- Equipment demand (E3) counts an order when it is Submitted, In preparation or Partially sent and at least one of
+  its lines needs the equipment and still has quantity pending > 0 (`order_item_progress`).
 
 Stock status shown everywhere: **Out of stock** when `current_stock = 0`; **Low** when
 `0 < current_stock < min_stock`; **In stock** otherwise. Status is always shown as text, never by colour alone.

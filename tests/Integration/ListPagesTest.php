@@ -48,10 +48,10 @@ final class ListPagesTest extends DatabaseTestCase
 
         $first = $service->catalogPage($this->admin, new CatalogFilter(), 1);
         $second = $service->catalogPage($this->admin, new CatalogFilter(), 2);
-        $this->assertSame(14, $first->page->total);
+        $this->assertSame(16, $first->page->total);   // A3: + Heparin, Insulin
         $this->assertCount(10, $first->page->items);
         $this->assertSame($all, [...self::names($first->page), ...self::names($second->page)]);
-        $this->assertSame('Ranitidine', self::names($second->page)[3], 'inactive last, on the last page');
+        $this->assertSame('Ranitidine', self::names($second->page)[5], 'inactive last, on the last page');
 
         foreach ([new CatalogFilter('zzz'), new CatalogFilter('', StockFilter::Inactive)] as $filter) {
             $this->assertSame(3, $service->catalogPage($this->admin, $filter, 1)->warningCount, 'whole catalog');
@@ -68,7 +68,7 @@ final class ListPagesTest extends DatabaseTestCase
         $this->assertSame(['Amoxicillin', 'Furosemide'], $names(new CatalogFilter('', StockFilter::Low)));
         $this->assertSame(['Ceftriaxone'], $names(new CatalogFilter('', StockFilter::OutOfStock)));
         $inStock = $service->catalogPage($this->admin, new CatalogFilter('', StockFilter::InStock), 1)->page;   // #30
-        $this->assertSame(10, $inStock->total, 'the 10 active medications at or above their minimum');
+        $this->assertSame(12, $inStock->total, 'the 12 active medications at or above their minimum');
         $this->assertNotContains('Ranitidine', self::names($inStock));
         $this->assertSame(['Ranitidine'], $names(new CatalogFilter('', StockFilter::Inactive)));
         $this->assertSame(['Amoxicillin'], $names(new CatalogFilter('amox', StockFilter::Low)));

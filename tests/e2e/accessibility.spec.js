@@ -54,6 +54,7 @@ test('#1: Reset password and Deactivate look clickable, and their confirm button
 test('#3: Add confirms visibly and to screen readers; on a phone a link jumps to the order', async ({ page }) => {
   await signIn(page, 'nurse.im01');
   await page.goto('/ward/new-order.php');
+  await page.getByLabel('Search medications').fill('Paracetamol');   // page 2 of the catalog since A3
   const item = page.locator('.catalog__item', { hasText: 'Paracetamol 500 mg tablet' });
   await page.getByLabel('Quantity for Paracetamol 500 mg tablet', { exact: true }).fill('40');
   await page.getByRole('button', { name: 'Add Paracetamol 500 mg tablet' }).click();

@@ -26,6 +26,10 @@ require_once __DIR__ . '/helpers.php';
 $configFile = APP_ROOT . '/config.local.php';
 if (!is_file($configFile)) {
     http_response_code(500);
+    if (defined('PHARMAFLOW_API')) {
+        header('Content-Type: application/json; charset=utf-8');
+        exit('{"error":{"code":"internal_error","message":"Something went wrong. Please try again later."}}');
+    }
     exit('PharmaFlow is not configured: copy config.example.php to config.local.php and fill it in.');
 }
 config_set(require $configFile);
@@ -35,7 +39,8 @@ date_default_timezone_set(APP_TIMEZONE);
 // Errors: shown only in dev, always logged. Warnings and notices become exceptions.
 $isDev = config('env') === 'dev';
 error_reporting(E_ALL);
-ini_set('display_errors', $isDev ? '1' : '0');
+// The API never prints PHP errors (fatal errors bypass the JSON handler), not even in dev (security review A3).
+ini_set('display_errors', $isDev && !defined('PHARMAFLOW_API') ? '1' : '0');
 ini_set('log_errors', '1');
 // Logged stack traces never carry argument values (e.g. passwords); set here, not left to php.ini.
 ini_set('zend.exception_ignore_args', '1');
@@ -49,6 +54,11 @@ set_error_handler(static function (int $severity, string $message, string $file,
 
 set_exception_handler(static function (Throwable $e) use ($isDev): void {
     error_log((string) $e);
+    if (defined('PHARMAFLOW_API')) {
+        // REST API (ADR-019): the shared error shape, never a stack trace
+        PharmaFlow\Api\JsonResponse::error(500, 'internal_error', 'Something went wrong. Please try again later.');
+        return;
+    }
     if (!headers_sent()) {
         http_response_code(500);
     }
@@ -64,7 +74,8 @@ set_exception_handler(static function (Throwable $e) use ($isDev): void {
 });
 
 // Session: cookie not readable by JS, not sent cross-site, Secure on HTTPS.
-if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+// The REST API (public/api/v1/, ADR-019) is authenticated by X-API-Key and never starts a session.
+if (PHP_SAPI !== 'cli' && !defined('PHARMAFLOW_API') && session_status() === PHP_SESSION_NONE) {
     $https = ($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off';
     session_name('PHARMAFLOW');
     session_set_cookie_params([

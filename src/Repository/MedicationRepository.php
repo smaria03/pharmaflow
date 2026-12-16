@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace PharmaFlow\Repository;
 
 use PDO;
+use PharmaFlow\Model\EquipmentType;
 use PharmaFlow\Model\Medication;
 
 /** SQL for the medications table. */
 final class MedicationRepository
 {
-    private const COLUMNS = 'id, name, strength, form, min_stock, current_stock, is_active';
+    private const COLUMNS = 'id, name, strength, form, min_stock, current_stock, is_active, requires_equipment';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -176,6 +177,7 @@ final class MedicationRepository
             minStock: (int) $row['min_stock'],
             currentStock: (int) $row['current_stock'],
             isActive: (bool) $row['is_active'],
+            requiresEquipment: $row['requires_equipment'] === null ? null : EquipmentType::from((string) $row['requires_equipment']),
         );
     }
 }

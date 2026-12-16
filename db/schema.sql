@@ -7,9 +7,11 @@ DROP TABLE IF EXISTS order_events, stock_movements, shipment_items, shipments,
                      order_items, orders, medications, users, wards CASCADE;
 
 -- Hospital wards. A nurse belongs to exactly one ward.
+-- unit_code: the department code shared with MedAsset (docs/INTEGRATION_SPEC.md 3.1, ADR-019)
 CREATE TABLE wards (
-    id   SERIAL PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE CHECK (length(trim(name)) > 0)
+    id        SERIAL PRIMARY KEY,
+    name      TEXT NOT NULL UNIQUE CHECK (length(trim(name)) > 0),
+    unit_code TEXT NOT NULL UNIQUE CHECK (unit_code ~ '^[A-Z]{2,10}$')
 );
 
 -- Staff accounts. Accounts are deactivated, never deleted (order history must stay intact).
@@ -40,6 +42,8 @@ CREATE TABLE medications (
     min_stock     INTEGER NOT NULL CHECK (min_stock >= 0),
     current_stock INTEGER NOT NULL DEFAULT 0 CHECK (current_stock >= 0),
     is_active     BOOLEAN NOT NULL DEFAULT TRUE,
+    -- equipment needed to give it (INTEGRATION_SPEC 3.3): NULL, or 'infusion_pump' (Model\EquipmentType)
+    requires_equipment TEXT CHECK (requires_equipment IN ('infusion_pump')),
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 -- no duplicate medications (case-insensitive name + strength, same form)

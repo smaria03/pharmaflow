@@ -10,6 +10,7 @@ final class Ward
     public function __construct(
         public readonly int $id,
         public readonly string $name,
+        public readonly string $unitCode,   // department code shared with MedAsset (INTEGRATION_SPEC 3.1)
     ) {
     }
 }

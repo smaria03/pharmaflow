@@ -1,6 +1,6 @@
 // S7: the New order catalog is paged in the browser, 10 per page, over the loaded list; search filters all
 // active medications and the pages apply to the results. Without JavaScript the full list shows.
-// Needs the seed data: psql -d pharmaflow -f db/schema.sql -f db/seed.sql (13 active medications; other specs
+// Needs the seed data: psql -d pharmaflow -f db/schema.sql -f db/seed.sql (15 active medications; other specs
 // add more, so totals are read from the page).
 const { test, expect } = require('@playwright/test');
 
