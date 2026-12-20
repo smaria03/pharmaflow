@@ -627,3 +627,8 @@ tbody th { font-size: var(--font-size); color: var(--color-text); }
 .equipment-status--unknown        { color: var(--color-text-muted); font-weight: 400; }
 .ward-equipment .equipment-status { margin: 0 0 var(--space-3); font-size: inherit; }
 .ward-equipment__source { margin: var(--space-3) 0 0; font-size: var(--font-size-small); }
+
+/* MedAsset fault report (A3 F4; ADR-020): Report fault in the Ward equipment table and the report form */
+.ward-equipment__action { white-space: nowrap; }
+.fault-report .details { margin-bottom: var(--space-4); }
+.fault-report textarea { min-height: 8rem; resize: vertical; }

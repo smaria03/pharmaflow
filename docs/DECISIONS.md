@@ -276,3 +276,48 @@ Format: title, date, status, context, decision, consequences. Newest at the bott
   401, 400, 404, 405). Client side: `Unit/Integration/MedAssetParseTest` (the documented E1 example),
   `Unit/Model/WardPumpsTest`, `Integration/MedAssetClientTest` and `Integration/EquipmentServiceTest` (stub),
   `e2e/equipment`.
+
+## ADR-020 — Fault reporting to MedAsset (F4): our rule first, one retry with the same Idempotency-Key
+- **Date:** 2026-12-20 · **Status:** Accepted (Assignment 3; contract: `docs/INTEGRATION_SPEC.md` E2, v1.1)
+- **Context:** F4 is PharmaFlow's first write to another system. A nurse reports a fault on an infusion pump from
+  Ward equipment, and MedAsset opens a fault report and a work order. A write that times out may still have been
+  made, so a blind retry could create two work orders. MedAsset's final E2 contract gives an `Idempotency-Key` for
+  this, and a set of 4xx errors.
+- **Decision:**
+  - **Our rule, checked first:** only nurses; only an *available* device of the nurse's *own ward*, according to
+    E1 at that moment; description 10–1000 characters after trimming (`mb_strlen`). MedAsset's 403 and 409 are a
+    second line of defence. If E1 can't answer, nothing is sent and the nurse sees "MedAsset is unavailable right
+    now, your report was not sent".
+  - **A new UUID v4 key for every submit** (`Integration/IdempotencyKey`, `random_bytes`). It is reused only for the
+    automatic retry. If the nurse resubmits after "not sent" and the first report did get through, MedAsset answers
+    409 `equipment_unavailable` (the device now has an open repair), so a duplicate is still refused. A key carried
+    in the form was rejected, because editing the text after an error would trigger `idempotency_key_reused`.
+  - **One retry, only when it is safe and useful:** on a timeout, network error or 5xx, once, with the same key. A
+    4xx is never retried. Worst case is 3 s (E1) + 2 × 3 s (E2) = about 9 s, accepted for a rare action.
+  - **Answers to messages** (`FaultReportService`): 201, or 200 replay → flash "Fault reported to MedAsset (work
+    order #N)" and back to Ward equipment (Post/Redirect/Get, which reloads the panel). 409 `equipment_unavailable` →
+    "This device already has an open repair in MedAsset". 404 → "MedAsset does not know this device". 403 →
+    "MedAsset did not accept a report for this device from your ward". 422 with `description` → on the Description
+    field. 400, 401, 409 `idempotency_key_reused`, 413, 415, other 422 fields, or E1 down before sending → "MedAsset is
+    unavailable right now, your report was not sent". These are configuration or contract problems the nurse can't
+    fix, so they are logged. **Unconfirmed** (`MedAssetUnconfirmedException`, security review F4): after a timeout,
+    network error or 5xx on both attempts, or a 202 or other 2xx, or a 200/201 whose body can't be read, the report may
+    have been made. The message is "MedAsset did not confirm your report. Check Ward equipment before reporting
+    again." and never "not sent". The typed description is always given back.
+  - **Transport shared with E1:** `Integration/MedAssetHttp` (https only, TLS verified, no redirects, 1 MB, timeout
+    clamped). `MedAssetClient` (E1) and `MedAssetFaultReports` (E2) use it. Log lines name the device code and the
+    status, error code and field names (sanitised). They never contain the API key, the `Idempotency-Key` or the
+    description, which is free text a nurse may type anything into.
+  - **Nothing is stored in PharmaFlow.** The work order lives in MedAsset. The panel shows the device as
+    unavailable once MedAsset marks it so.
+- **Accepted risk (security review F4, Low):** the 1 MB response cap is `CURLOPT_MAXFILESIZE`. libcurl before 8.4
+  checks it only against an announced `Content-Length`, so a broken or hostile MedAsset could stream a larger chunked
+  answer until the timeout (at most 5 s). FEUP's PHP 8.3.6 comes with a newer libcurl that enforces it during the
+  transfer, MedAsset is a known partner behind HTTPS with our key, and the window is limited by the timeout. So no
+  custom write callback was added.
+- **Consequences:** reporting depends on both E1 and E2 being up. The stub (`tests/stub/medasset-faults.php`)
+  implements the contract (key, 415, 413, 400, 422 with field list, replay and both 409s). Test-only markers in
+  the description (`[stub:503]`, `[stub:202]`, `[stub:slow]`, `[stub:flaky]`, `[stub:403]`, `[stub:404]`, `[stub:415]`,
+  `[stub:422-…]`) reach the cases that no seeded ward device can, without changing the seed. Tests:
+  `Unit/Service/FaultReportRulesTest`, `Unit/Integration/IdempotencyKeyTest`, `Unit/Integration/MedAssetFaultParseTest`,
+  `Integration/MedAssetFaultReportsTest`, `Integration/FaultReportServiceTest`, `e2e/fault-report`.

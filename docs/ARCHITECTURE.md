@@ -36,6 +36,11 @@ MedAsset ──HTTPS + X-API-Key──▶ public/api/v1/index.php (REST entry po
 public/ward/new-order.php, orders.php ──▶ src/Service/EquipmentService ──▶ src/Integration/MedAssetClient
                                             ──HTTPS + X-API-Key, 3 s──▶ MedAsset E1 GET /equipment (F1, F3)
 
+public/ward/report-fault.php ──▶ src/Service/FaultReportService ──▶ EquipmentService (E1: own ward, available)
+                                   └──▶ src/Integration/MedAssetFaultReports ──HTTPS + X-API-Key + Idempotency-Key,
+                                        3 s, 1 retry on timeout/5xx──▶ MedAsset E2 POST /fault-reports (F4, ADR-020)
+     (MedAssetClient and MedAssetFaultReports share the transport src/Integration/MedAssetHttp)
+
 public/*.php ──render──▶ templates/*.php (HTML, escaped output)
 public/assets/js/poll.js ──every 4 s──▶ same page with ?fragment=1 ──▶ swaps the list HTML
 ```
@@ -81,7 +86,9 @@ pharmaflow/
 │   ├── TemporaryPasswordSession.php  carries a temporary password to the account page: once, 60 s (ADR-015)
 │   ├── UnknownDepartmentException.php  department code no ward has (E3 404, ADR-019)
 │   ├── Api/                  ApiKey (X-API-Key check), JsonResponse (JSON + error shape)
-│   ├── Integration/          MedAssetClient (E1 over curl; Model objects or MedAssetUnavailableException)
+│   ├── Integration/          MedAssetHttp (curl transport: https, no redirects, 1 MB, timeout) + MedAssetResponse;
+│   │                         MedAssetClient (E1), MedAssetFaultReports (E2, one retry, ADR-020), IdempotencyKey;
+│   │                         MedAssetUnavailableException (down/slow/5xx), MedAssetRejectedException (4xx)
 │   ├── SessionEndedException.php  account changed by an admin since the session started (ADR-013)
 │   ├── Model/                enums: OrderStatus, Role, StockStatus, MovementType, MedicationForm, AccessDecision
 │   │                         entities (readonly): User, Ward, Medication, Order, OrderItem, QueueEntry, OrderSummary, OrderEvent,
@@ -90,10 +97,12 @@ pharmaflow/
 │   │                         ActiveFilter, SearchText, CatalogPage, AccountsPage; WardOrderFilter, WardStatusFilter (S6);
 │   │                         OrderEventKind (status | stop_preparing, ADR-018)
 │   │                         A3: EquipmentType, EquipmentDemand, DepartmentDemand, DemandLine (E3 response);
-│   │                         Equipment, WardPumps, PumpState (F1/F3: a ward's pumps and the message)
+│   │                         Equipment, WardPumps, PumpState (F1/F3: a ward's pumps and the message);
+│   │                         FaultReport, FaultReportReceipt (F4: E2 request and answer, not stored)
 │   ├── Service/              AuthService, OrderService, QueueService, ShipmentService, StockService,
-│   │                         MedicationService, UserService, EquipmentDemandService (E3), EquipmentService (F1/F3); pure input rules: OrderRules, ShipmentRules,
-│   │                         MedicationRules, StockRules, UserRules, PasswordPolicy
+│   │                         MedicationService, UserService, EquipmentDemandService (E3), EquipmentService (F1/F3),
+│   │                         FaultReportService (F4); pure input rules: OrderRules, ShipmentRules,
+│   │                         MedicationRules, StockRules, UserRules, PasswordPolicy, FaultReportRules
 │   └── Repository/           UserRepository, WardRepository, MedicationRepository,
 │                             OrderRepository, ShipmentRepository, StockMovementRepository,
 │                             EquipmentDemandRepository (E3)

@@ -24,6 +24,7 @@ final class MedAssetStub
             }
             self::$port = (int) substr((string) strrchr((string) stream_socket_get_name($socket, false), ':'), 1);
             fclose($socket);
+            @unlink(self::stateFile());   // E2 replay state of an earlier run on the same port
 
             $router = dirname(__DIR__) . '/stub/medasset.php';
             $command = [PHP_BINARY, '-S', '127.0.0.1:' . self::$port, $router];
@@ -49,6 +50,28 @@ final class MedAssetStub
             proc_close(self::$process);
             self::$process = null;
         }
+    }
+
+    /**
+     * E2 requests the stub received with this Idempotency-Key, oldest first (F4: the retry reuses the key).
+     * @return list<array{key: string, equipment_code: string, reported_by: mixed, content_type: string, at: float}>
+     */
+    public static function attempts(string $idempotencyKey): array
+    {
+        return array_values(array_filter(self::allAttempts(), static fn (array $a): bool => $a['key'] === $idempotencyKey));
+    }
+
+    /** Every E2 request the stub received since it started. */
+    public static function allAttempts(): array
+    {
+        $state = json_decode((string) @file_get_contents(self::stateFile()), true);
+        return is_array($state) ? ($state['attempts'] ?? []) : [];
+    }
+
+    /** Same file as stub_state_file() in tests/stub/medasset-faults.php. */
+    private static function stateFile(): string
+    {
+        return sys_get_temp_dir() . '/pharmaflow-medasset-stub-' . self::$port . '.json';
     }
 
     /** A local port with nothing listening on it: "MedAsset is down". */

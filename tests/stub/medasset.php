@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 // Stub of MedAsset's E1 GET /api/v1/equipment (docs/INTEGRATION_SPEC.md section 5) for tests T1–T4.
+// E2 POST /api/v1/fault-reports (F4) is in medasset-faults.php.
 // Run: PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8090 tests/stub/medasset.php   (Playwright starts it itself)
 // The answer depends only on the department, so every scenario is reachable with a seeded nurse:
 //   ICU   200, 2 pumps available (the documented example)      ONC   200, 2 pumps, both unavailable
@@ -44,6 +45,11 @@ function stub_list(string $code, string $name, array $equipment): void
 }
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($path === '/api/v1/fault-reports') {
+    require __DIR__ . '/medasset-faults.php';
+    stub_fault_report();
+    return;
+}
 if ($path !== '/api/v1/equipment') {
     stub_error(404, 'not_found');
     return;
